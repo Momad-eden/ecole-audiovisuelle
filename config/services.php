@@ -41,6 +41,11 @@ return [
         'url' => env('DEEPL_API_URL', 'https://api-free.deepl.com'),
     ],
 
+    'alerts' => [
+        // Personne d'astreinte : erreurs graves, tâches de fond en échec, file d'attente arrêtée (sans adresse : aucune alerte).
+        'email' => env('ALERT_EMAIL'),
+    ],
+
     'frontend' => [
         // Site public Next.js : aperçus et régénération des pages après publication.
         'url' => env('FRONTEND_URL', 'http://localhost:3000'),
