@@ -119,6 +119,16 @@ class PublicFormsApiTest extends TestCase
         $this->postJson('/api/v1/public/applications', $this->payload($offering))->assertStatus(429);
     }
 
+    public function test_people_sharing_one_connection_can_each_apply(): void
+    {
+        $offering = Offering::factory()->create();
+
+        foreach (range(1, 8) as $i) {
+            $this->postJson('/api/v1/public/applications', $this->payload($offering, ['email' => "c{$i}@example.com", 'phone' => '77 000 00 0'.$i]))->assertCreated();
+        }
+        $this->assertDatabaseCount('applications', 8);
+    }
+
     public function test_contact_message(): void
     {
         $this->postJson('/api/v1/public/contact-messages', ['subject' => 'visit', 'name' => 'Moussa', 'email' => 'm@example.com', 'message' => 'Puis-je visiter ?', 'consent' => true])

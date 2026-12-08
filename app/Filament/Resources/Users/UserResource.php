@@ -57,7 +57,7 @@ class UserResource extends Resource
                     ->disabled(fn (?User $record) => $record?->is(auth()->user())),
                 TextInput::make('password')->label(fn (string $operation) => $operation === 'create' ? 'Mot de passe' : 'Nouveau mot de passe (laisser vide pour ne pas changer)')
                     ->password()->revealable()
-                    ->rule(Password::min(10)->letters()->numbers())
+                    ->rule(Password::defaults())
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state)),
             ]),
