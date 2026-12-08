@@ -197,9 +197,7 @@ NEXT_PUBLIC_SITE_URL=https://emsi.sn
 REVALIDATE_SECRET=<même valeur que FRONTEND_REVALIDATE_SECRET>
 ```
 
-```bash
-cd frontend && npm ci && npm run build
-```
+Le site est servi depuis `/var/www/emsi/site-current`, un lien vers la dernière version compilée (`/var/www/emsi/site-releases/<date>`) : chaque mise à jour compile une version neuve pendant que l'ancienne reste en ligne (voir § 11).
 
 Service systemd `/etc/systemd/system/emsi-web.service` :
 
@@ -209,7 +207,7 @@ Description=EMSI site public (Next.js)
 After=network.target
 
 [Service]
-WorkingDirectory=/var/www/emsi/frontend
+WorkingDirectory=/var/www/emsi/site-current
 ExecStart=/usr/bin/npm run start -- --port 3000 --hostname 127.0.0.1
 Restart=always
 User=emsi
@@ -217,6 +215,13 @@ Environment=NODE_ENV=production
 
 [Install]
 WantedBy=multi-user.target
+```
+
+Première compilation et mise en ligne du site :
+
+```bash
+sudo systemctl daemon-reload
+./deploy.sh site      # crée site-releases/<date> et le lien site-current, puis démarre emsi-web
 ```
 
 ## 8. File d'attente et tâches planifiées
@@ -241,6 +246,8 @@ WantedBy=multi-user.target
 Crontab de `www-data` : `* * * * * cd /var/www/emsi && php artisan schedule:run >> /dev/null 2>&1`
 
 Le planificateur lance `emsi:health` toutes les 15 minutes : tâche de fond en échec ou file d'attente arrêtée → e-mail à `ALERT_EMAIL`. Les erreurs graves du site envoient aussi un e-mail (au plus un par heure pour la même erreur).
+
+Chaque nuit à 3 h, `emsi:purge-candidatures` efface les pièces justificatives des candidatures refusées, retirées ou supprimées, une fois passée la durée de conservation (12 mois par défaut, réglable par le directeur dans **Réglages du site → Protection des données**). Pour voir ce qui serait effacé : `php artisan emsi:purge-candidatures --dry-run`.
 
 **Surveillance externe** (gratuite, ex. UptimeRobot) : contrôler `https://emsi.sn/up` et `https://emsi.sn/` toutes les 5 minutes, avec alerte par e-mail ou SMS. C'est elle qui prévient si le serveur entier tombe.
 
@@ -285,7 +292,17 @@ tar tzf /var/backups/emsi/files-AAAA-MM-JJ.tgz | head    # les fichiers sont lis
 
 ## 11. Mise à jour
 
-`./deploy.sh` depuis `/var/www/emsi` (maintenance, `git pull`, dépendances, migrations, caches, file d'attente, compilation et redémarrage du site).
+`./deploy.sh` depuis `/var/www/emsi` :
+
+1. Laravel passe en maintenance quelques secondes (`git pull`, dépendances, migrations, caches, file d'attente), puis revient en ligne.
+2. Le site est compilé dans un dossier neuf `site-releases/<date>` pendant que la version en ligne continue de servir.
+3. Le lien `site-current` bascule vers la nouvelle version, puis `emsi-web` redémarre (2 à 3 secondes).
+
+Si la compilation échoue, la version en ligne reste en place et le message l'indique. Les trois dernières versions sont gardées.
+
+- **Revenir à la version précédente du site** : `./deploy.sh rollback` (relancé, il remonte d'une version à chaque fois).
+- **Première installation** : `./deploy.sh site` compile et met en ligne le site seul (§ 7).
+- **Revenir en arrière côté Laravel** : `git checkout <commit précédent>`, puis `composer install --no-dev` et `php artisan optimize`. N'annulez une migration (`php artisan migrate:rollback --step=1`) qu'après une sauvegarde de la base (§ 10).
 
 Pour une base installée avant ces versions, une seule fois chacune : `php artisan emsi:site-v2`, `emsi:impact-live`, `emsi:site-v3`, puis `emsi:site-v4 --home` (site des trois domaines, après `php artisan migrate` ; relancée, elle ne refait que les liens et la page EMSI, voir § 6).
 
