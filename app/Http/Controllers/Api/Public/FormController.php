@@ -12,6 +12,7 @@ use App\Models\ContactMessage;
 use App\Models\Setting;
 use App\Notifications\ApplicationReceived;
 use App\Notifications\BookingRequestReceived;
+use App\Notifications\NewSubmission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,8 @@ class FormController extends Controller
             return $application;
         });
 
+        $this->alertTeam(NewSubmission::application($application));
+
         // L'accusé de réception ne doit jamais faire échouer un dépôt déjà enregistré.
         if ($application->email) {
             try {
@@ -113,11 +116,12 @@ class FormController extends Controller
             ['subject' => 'subject', 'name' => 'name', 'email' => 'email address', 'phone' => 'phone', 'consent' => 'consent'],
         ));
 
-        ContactMessage::create([
+        $message = ContactMessage::create([
             ...collect($data)->except('consent')->all(),
             'ip_hash' => hash_hmac('sha256', (string) $request->ip(), (string) config('app.key')),
             'locale' => app()->getLocale(),
         ]);
+        $this->alertTeam(NewSubmission::message($message));
 
         return response()->json(['data' => ['ok' => true]], 201);
     }
@@ -143,7 +147,7 @@ class FormController extends Controller
             ['name' => 'name', 'organization' => 'organisation', 'email' => 'email address', 'phone' => 'phone', 'supportType' => 'type of support', 'consent' => 'consent'],
         ));
 
-        ContactMessage::create([
+        $message = ContactMessage::create([
             'subject' => 'support',
             'name' => $data['name'],
             'organization' => $data['organization'] ?? null,
@@ -153,8 +157,21 @@ class FormController extends Controller
             'ip_hash' => hash_hmac('sha256', (string) $request->ip(), (string) config('app.key')),
             'locale' => app()->getLocale(),
         ]);
+        $this->alertTeam(NewSubmission::message($message));
 
         return response()->json(['data' => ['ok' => true]], 201);
+    }
+
+    /** Alerte à l'adresse de l'équipe (Paramètres du site) ; un serveur de mail en panne ne fait jamais échouer l'envoi. */
+    private function alertTeam(NewSubmission $notification): void
+    {
+        try {
+            if ($team = Setting::current()->email) {
+                Notification::route('mail', $team)->notify($notification);
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /** Noms des champs dans les messages de validation, selon la langue de la requête (SetPublicLocale). */

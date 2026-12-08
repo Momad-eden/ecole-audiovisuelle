@@ -8,10 +8,13 @@ use App\Models\Offering;
 use App\Models\Place;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class StoreApplicationRequest extends FormRequest
 {
+    public const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+
     public function authorize(): bool
     {
         return true;
@@ -70,7 +73,13 @@ class StoreApplicationRequest extends FormRequest
             'experience.*.description' => ['nullable', 'string', 'max:500'],
             'motivation' => ['nullable', 'string', 'max:3000'],
             'portfolioUrl' => ['nullable', 'url', 'max:255'],
-            'documents' => ['nullable', 'array', 'max:12'],
+            // 50 Mo au total : au-delà, Nginx (60 Mo) couperait l'envoi sans message clair.
+            'documents' => ['nullable', 'array', 'max:12', function (string $attribute, mixed $value, Closure $fail) {
+                $bytes = collect($value)->sum(fn (mixed $document) => is_array($document) && ($document['file'] ?? null) instanceof UploadedFile ? $document['file']->getSize() : 0);
+                if ($bytes > self::MAX_TOTAL_BYTES) {
+                    $fail(__('Vos pièces dépassent 50 Mo au total. Allégez-les puis réessayez.'));
+                }
+            }],
             'documents.*.type' => ['required', Rule::enum(DocumentType::class)],
             'documents.*.file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'consent' => ['accepted'],
