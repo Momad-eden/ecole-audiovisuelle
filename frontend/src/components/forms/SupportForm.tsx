@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { submitForm } from "@/lib/submit";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -33,7 +34,7 @@ export function SupportForm() {
   const t = useT();
   const { forms: f, support: s } = t;
   const schema = useMemo(() => supportSchema(t), [t]);
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sent" | "error" | "network">("idle");
   const confirmation = useRef<HTMLDivElement>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -46,16 +47,8 @@ export function SupportForm() {
 
   const onSubmit = async (values: Values) => {
     setStatus("idle");
-    try {
-      const response = await fetch(`/api/v1/public/support?locale=${locale}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(values),
-      });
-      setStatus(response.ok ? "sent" : "error");
-    } catch {
-      setStatus("error");
-    }
+    const outcome = await submitForm(`/api/v1/public/support?locale=${locale}`, values);
+    setStatus(outcome.kind === "ok" ? "sent" : outcome.kind === "network" ? "network" : "error");
   };
 
   if (status === "sent") {
@@ -100,7 +93,7 @@ export function SupportForm() {
           {f.consent}
         </label>
       </Field>
-      {status === "error" && <p role="alert" className="text-sm text-rec">{f.failed}</p>}
+      {status !== "idle" && <p role="alert" className="text-sm text-rec">{status === "network" ? f.network : f.failed}</p>}
       <button type="submit" disabled={isSubmitting} className="inline-flex min-h-12 items-center rounded-full bg-brand px-8 font-semibold text-on-accent disabled:opacity-60">
         {isSubmitting ? f.sending : f.send}
       </button>

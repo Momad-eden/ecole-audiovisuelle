@@ -4,6 +4,7 @@ import { LocaleLink } from "@/components/i18n/LocaleLink";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { attachmentsProblem, submitForm } from "@/lib/submit";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -144,6 +145,12 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
       return;
     }
 
+    const tooHeavy = attachmentsProblem(values.documents.flatMap((doc) => (doc.file?.[0] ? [doc.file[0].size] : [])));
+    if (tooHeavy) {
+      setServerError(tooHeavy === "file" ? t.fileTooLarge : t.totalTooLarge);
+      return;
+    }
+
     const body = new FormData();
     const append = (key: string, value: string | undefined | null) => value && body.append(key, value);
     append("offeringId", values.offeringId);
@@ -180,16 +187,15 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
     body.append("consent", "1");
     append("website", values.website);
 
-    const response = await fetch(`/api/v1/public/applications?locale=${locale}`, { method: "POST", body, headers: { Accept: "application/json" } });
+    const outcome = await submitForm<{ reference: string | null }>(`/api/v1/public/applications?locale=${locale}`, body);
 
-    if (response.status === 201) {
-      const { data } = (await response.json()) as { data: { reference: string | null } };
+    if (outcome.kind === "ok") {
       try { localStorage.removeItem(draftKey); } catch {}
-      router.push(localizedPath(`/candidater/confirmation?ref=${encodeURIComponent(data.reference ?? "")}`, locale));
+      router.push(localizedPath(`/candidater/confirmation?ref=${encodeURIComponent(outcome.data?.reference ?? "")}`, locale));
       return;
     }
-    if (response.status === 422) {
-      const { errors: fieldErrors } = (await response.json()) as { errors: Record<string, string[]> };
+    if (outcome.kind === "invalid") {
+      const fieldErrors = outcome.errors;
       // Formation ou campus refusés : l'erreur s'affiche sur le champ concerné, à la première étape.
       const onStepOne = (["offeringId", "placeId"] as const).find((field) => fieldErrors[field]?.length);
       if (onStepOne) {
@@ -200,7 +206,8 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
       setServerError(Object.values(fieldErrors).flat()[0] ?? t.invalid);
       return;
     }
-    setServerError(response.status === 429 ? t.tooMany : f.failed);
+    const messages = { tooMany: t.tooMany, tooLarge: t.totalTooLarge, network: f.network, failed: f.failed };
+    setServerError(messages[outcome.kind]);
   };
 
   const selected = offerings.find((o) => String(o.id) === watch("offeringId"));
