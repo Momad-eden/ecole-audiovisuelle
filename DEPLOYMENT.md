@@ -81,6 +81,11 @@ QUEUE_CONNECTION=database
 DEEPL_API_KEY=
 SESSION_SECURE_COOKIE=true
 LOG_LEVEL=warning
+LOG_STACK=daily             # un journal par jour dans storage/logs, gardé 14 jours
+LOG_DAILY_DAYS=14
+# Personne d'astreinte : e-mail sur erreur grave, tâche de fond échouée ou file d'attente arrêtée
+# (au plus un par heure et par problème ; vide = aucune alerte)
+ALERT_EMAIL=technique@emsi.sn
 
 MAIL_MAILER=smtp            # accusés de réception, alertes candidatures et demandes Impact Live
 MAIL_HOST=smtp-relay.brevo.com
@@ -93,6 +98,7 @@ MAIL_FROM_NAME="EMSI"
 # Adresse PUBLIQUE du site : sert au bouton « Aperçu » de l'admin et à la régénération des pages.
 # (Une adresse interne comme http://127.0.0.1:3000 casserait l'aperçu pour l'équipe.)
 FRONTEND_URL=https://emsi.sn
+# Secret partagé avec le site : régénération des pages, et lectures de l'API par le site exemptées de la limite de débit.
 FRONTEND_REVALIDATE_SECRET=<chaîne aléatoire longue : openssl rand -hex 32>
 ```
 
@@ -110,12 +116,20 @@ server {
     root /var/www/emsi/public;
     client_max_body_size 60M;          # sons (50 Mo) et pièces jointes
 
+    # HTTPS imposé par les navigateurs pendant un an (n'ajouter qu'une fois le certificat en place, voir plus bas).
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
     # Laravel : administration, API, fichiers publics, ressources Filament/Livewire
     location ~ ^/(admin|api/v1|livewire|filament|css/filament|js/filament|fonts/filament|up)(/|$) {
         try_files $uri /index.php?$query_string;
     }
     location ^~ /storage/ {
         expires 30d;
+        # Fichiers envoyés : affichés, jamais exécutés comme une page (en plus du refus des SVG et HTML à l'envoi).
+        # Un add_header dans un bloc location remplace ceux du serveur : HSTS est donc répété ici.
+        add_header Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
         try_files $uri =404;
     }
     location ~ \.php$ {
@@ -170,7 +184,7 @@ La base locale est déjà au niveau du site des trois domaines : après ce trans
 Le premier passage de `emsi:site-v4` est noté dans les paramètres du site (repère de version). **Relancée ensuite**, la commande ne fait plus que réécrire les liens vers les anciennes adresses et compléter la page EMSI (univers, réalisations) : elle ne recrée ni les pages que l'équipe a renommées ou supprimées, ni les menus, ni les campus décochés sur une formation. `--force` reprend toute la mise à niveau (pages, menus et campus manquants) : ne l'utilisez pas une fois que l'équipe a retouché le site. Une base mise à niveau avant l'ajout du repère est reconnue (pages `/emsi` et `/centre-culturel/studio` présentes) et reçoit le repère.
 
 Supprimer ensuite les comptes de test et vérifier ceux de l'équipe (Administration › Comptes).
-Aucun compte n'est créé par défaut. Les documents des candidats sont stockés dans `storage/app/private` (jamais publics).
+À sa première connexion, le directeur configure la double authentification (application sur téléphone, codes de secours à garder en lieu sûr) ; elle est obligatoire pour la direction et la gestion. Aucun compte n'est créé par défaut. Les documents des candidats sont stockés dans `storage/app/private` (jamais publics).
 
 ## 7. Site Next.js
 
@@ -226,6 +240,10 @@ WantedBy=multi-user.target
 
 Crontab de `www-data` : `* * * * * cd /var/www/emsi && php artisan schedule:run >> /dev/null 2>&1`
 
+Le planificateur lance `emsi:health` toutes les 15 minutes : tâche de fond en échec ou file d'attente arrêtée → e-mail à `ALERT_EMAIL`. Les erreurs graves du site envoient aussi un e-mail (au plus un par heure pour la même erreur).
+
+**Surveillance externe** (gratuite, ex. UptimeRobot) : contrôler `https://emsi.sn/up` et `https://emsi.sn/` toutes les 5 minutes, avec alerte par e-mail ou SMS. C'est elle qui prévient si le serveur entier tombe.
+
 ```bash
 sudo systemctl daemon-reload && sudo systemctl enable --now emsi-web emsi-queue
 ```
@@ -255,7 +273,15 @@ tar czf /var/backups/emsi/files-$(date +%F).tgz -C /var/www/emsi storage/app
 find /var/backups/emsi -mtime +30 -delete
 ```
 
-Copier ensuite `/var/backups/emsi` hors du serveur (ex. `rclone sync` vers un stockage objet). Les sauvegardes automatiques de l'hébergeur ne suffisent pas : elles sont dans le même centre de données. Tester une restauration au moins une fois par trimestre.
+Copier ensuite `/var/backups/emsi` hors du serveur (ex. `rclone sync` vers un stockage objet). Les sauvegardes automatiques de l'hébergeur ne suffisent pas : elles sont dans le même centre de données. Tester une restauration avant l'ouverture, puis chaque trimestre, dans une base temporaire :
+
+```bash
+mysql -e "CREATE DATABASE emsi_restore"
+gunzip -c /var/backups/emsi/db-AAAA-MM-JJ.sql.gz | mysql emsi_restore
+mysql -e "SELECT COUNT(*) FROM emsi_restore.applications; SELECT COUNT(*) FROM emsi_restore.cash_transactions"
+mysql -e "DROP DATABASE emsi_restore"
+tar tzf /var/backups/emsi/files-AAAA-MM-JJ.tgz | head    # les fichiers sont lisibles
+```
 
 ## 11. Mise à jour
 
@@ -271,3 +297,7 @@ Pour une base installée avant ces versions, une seule fois chacune : `php artis
 - Déposer une candidature de test avec une pièce jointe, puis la retrouver dans Scolarité › Candidatures ; l'e-mail d'alerte arrive.
 - Envoyer une demande de devis Impact Live de test.
 - `APP_DEBUG=false` : une erreur n'affiche jamais de trace technique.
+- Le directeur se connecte : la double authentification est demandée.
+- `php artisan emsi:health` affiche « Tout va bien. » ; alerte d'essai : `php artisan tinker --execute="report(new RuntimeException('Essai d alerte'))"`, l'e-mail arrive à `ALERT_EMAIL`.
+- `curl -sI https://emsi.sn | grep -i strict-transport` répond ; une image de `/storage` porte l'en-tête `Content-Security-Policy … sandbox`.
+- Un essai de restauration de la sauvegarde a réussi (§ 10).
