@@ -548,8 +548,8 @@ final class PageBlocks
                 ->schema([
                     ...self::image('image', 'Photo (ou image d\'aperçu de la vidéo)', true),
                     FileUpload::make('video')->label('Vidéo (facultatif)')->disk('public')->directory('pages/video')
-                        ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(51200)
-                        ->helperText('MP4 de moins de 50 Mo ; quelques dizaines de secondes suffisent.'),
+                        ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(20480)
+                        ->helperText('MP4 de moins de 20 Mo (environ 30 secondes en 1080p) : la page reste rapide sur téléphone.'),
                     TextInput::make('caption')->label('Légende')->maxLength(120),
                     LinkTargets::field('url', 'Lien (facultatif)'),
                 ]),
