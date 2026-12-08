@@ -7,12 +7,18 @@ const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
 /** Toutes les données publiques partagent l'étiquette « content », invalidée par Laravel à chaque publication. */
 export const CONTENT_TAG = "content";
 
+/** Le secret partagé avec Laravel prouve que la lecture vient du site : elle échappe à la limite de débit des navigateurs. */
+const FRONTEND_HEADERS: Record<string, string> = {
+  Accept: "application/json",
+  ...(process.env.REVALIDATE_SECRET ? { "X-Frontend-Secret": process.env.REVALIDATE_SECRET } : {}),
+};
+
 export class NotFoundError extends Error {}
 
 /** Chaque appel précise la langue (?locale=) : l'API renvoie les textes anglais, ou le français à défaut. */
 async function get<T>(path: string, locale: Locale, init?: { preview?: boolean }): Promise<T> {
   const response = await fetch(`${API_URL}/api/v1/public/${path}${path.includes("?") ? "&" : "?"}locale=${locale}`, {
-    headers: { Accept: "application/json" },
+    headers: FRONTEND_HEADERS,
     ...(init?.preview ? { cache: "no-store" as const } : { next: { tags: [CONTENT_TAG], revalidate: 3600 } }),
   });
 

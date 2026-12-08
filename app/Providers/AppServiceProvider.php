@@ -19,6 +19,7 @@ use App\Services\FrontendRevalidator;
 use App\Services\Translation\DeepLTranslator;
 use App\Services\Translation\NullTranslator;
 use App\Services\Translation\Translator;
+use App\Support\FrontendRequest;
 use Filament\Resources\Events\RecordSaved;
 use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
@@ -79,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('bookings', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
         RateLimiter::for('applications', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
-        RateLimiter::for('public-api', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // Le site Next.js (même adresse pour toutes ses lectures) n'est pas limité ; les navigateurs le sont.
+        RateLimiter::for('public-api', fn (Request $request) => FrontendRequest::isTrusted($request)
+            ? Limit::none()
+            : Limit::perMinute(120)->by($request->ip()));
     }
 }
