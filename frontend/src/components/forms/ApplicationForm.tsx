@@ -4,6 +4,7 @@ import { LocaleLink } from "@/components/i18n/LocaleLink";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { packDraft, unpackDraft } from "@/lib/draft";
 import { attachmentsProblem, submitForm } from "@/lib/submit";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,6 +57,7 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
   const draftKey = `emsi-candidature-${audience}`;
   const [step, setStep] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [hasDraft, setHasDraft] = useState(false);
   const [campusNotice, setCampusNotice] = useState<string | undefined>(notice);
   // Formation demandée depuis sa fiche : gardée jusqu'à ce que le candidat en choisisse une autre.
   const [wantedIds, setWantedIds] = useState<number[]>(wanted);
@@ -79,23 +81,27 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
   // Brouillon conservé sur l'appareil (sans les fichiers) pour reprendre plus tard.
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(draftKey);
+      const saved = unpackDraft(localStorage.getItem(draftKey));
+      if (!saved) localStorage.removeItem(draftKey);
       if (saved) {
+        setHasDraft(true);
         const current = form.getValues();
         // Les choix venus de l'adresse (campus, formation) priment sur le brouillon.
-        reset({ ...current, ...JSON.parse(saved), ...(preselectedCampus ? { placeId: preselectedCampus } : {}), ...(preselected ? { offeringId: preselected } : {}), documents: current.documents, consent: undefined as never });
+        reset({ ...current, ...saved, ...(preselectedCampus ? { placeId: preselectedCampus } : {}), ...(preselected ? { offeringId: preselected } : {}), documents: current.documents, consent: undefined as never });
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    const subscription = watch((values) => {
+    const subscription = watch((values, { name }) => {
+      if (!name) return; // remise à zéro (« Effacer mon brouillon ») : rien à enregistrer
       try {
         const draft: Record<string, unknown> = { ...values };
         delete draft.documents;
         delete draft.consent;
         delete draft.website;
-        localStorage.setItem(draftKey, JSON.stringify(draft));
+        localStorage.setItem(draftKey, packDraft(draft));
+        setHasDraft(true);
       } catch {}
     });
     return () => subscription.unsubscribe();
@@ -135,6 +141,13 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
     }
     const valid = await trigger(stepFields[step]);
     if (valid) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
+
+  const clearDraft = () => {
+    try { localStorage.removeItem(draftKey); } catch {}
+    reset();
+    setStep(0);
+    setHasDraft(false);
   };
 
   const onSubmit = async (values: Values) => {
@@ -222,6 +235,12 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
           </li>
         ))}
       </ol>
+      {hasDraft && (
+        <p className="-mt-6 mb-10 text-sm text-ink-muted">
+          {t.draftNotice}{" "}
+          <button type="button" onClick={clearDraft} className="underline underline-offset-4 hover:text-ink focus-visible:text-ink">{t.clearDraft}</button>
+        </p>
+      )}
 
       <div className="rounded-3xl border border-line bg-night-2 p-6 sm:p-10">
         {step === 0 && (

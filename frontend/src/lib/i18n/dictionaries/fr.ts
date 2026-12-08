@@ -327,6 +327,8 @@ export const fr = {
     submit: "Envoyer ma candidature",
     invalid: "Certaines informations sont invalides.",
     tooMany: "Trop d'envois depuis cet appareil. Réessayez dans quelques minutes.",
+    draftNotice: "Vos réponses sont gardées sur cet appareil pendant 7 jours.",
+    clearDraft: "Effacer mon brouillon",
     fileTooLarge: "Une pièce dépasse 10 Mo. Allégez-la (photo moins lourde, PDF compressé) puis réessayez.",
     totalTooLarge: "Vos pièces dépassent 50 Mo au total. Allégez-les puis réessayez.",
     chooseCampus: "Choisissez votre campus.",

@@ -325,6 +325,8 @@ export const en: Dictionary = {
     submit: "Send my application",
     invalid: "Some of the information is invalid.",
     tooMany: "Too many submissions from this device. Please try again in a few minutes.",
+    draftNotice: "Your answers are kept on this device for 7 days.",
+    clearDraft: "Clear my draft",
     fileTooLarge: "A file is larger than 10 MB. Make it lighter (smaller photo, compressed PDF) and try again.",
     totalTooLarge: "Your files exceed 50 MB in total. Make them lighter and try again.",
     chooseCampus: "Choose your campus.",
