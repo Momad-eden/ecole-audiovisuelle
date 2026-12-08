@@ -20,6 +20,7 @@ use App\Services\Translation\DeepLTranslator;
 use App\Services\Translation\NullTranslator;
 use App\Services\Translation\Translator;
 use App\Support\FrontendRequest;
+use App\Support\SafeUpload;
 use Filament\Resources\Events\RecordSaved;
 use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -75,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend(HtmlSanitizerConfig::class, fn (HtmlSanitizerConfig $config) => $config
             ->allowAttribute('data-font', allowedElements: 'span')
             ->allowAttribute('data-size', allowedElements: 'span'));
+
+        // Envois de fichiers de l'admin (règle de config/livewire.php) : ni SVG, ni HTML, ni script.
+        Validator::extend('safe_upload', fn (string $attribute, mixed $value) => SafeUpload::passes($value), 'Ce type de fichier est refusé : SVG, page web ou script.');
 
         // Formulaires publics : 5 envois par tranche de 10 minutes et par adresse IP.
         RateLimiter::for('bookings', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
