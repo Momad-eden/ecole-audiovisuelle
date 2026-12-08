@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PhoneNumber;
 use App\Enums\PlaceKind;
 use App\Models\Concerns\HasPublication;
 use App\Models\Concerns\HasTranslations;
@@ -19,7 +20,7 @@ class Place extends Model
 
     protected $fillable = ['name', 'slug', 'code', 'kind', 'city', 'address', 'phone', 'whatsapp', 'email', 'map_url', 'opening_hours', 'tagline', 'description', 'highlights', 'image', 'image_alt', 'position', 'status', 'published_at'];
 
-    protected $casts = ['kind' => PlaceKind::class, 'highlights' => 'array'];
+    protected $casts = ['kind' => PlaceKind::class, 'highlights' => 'array', 'phone' => PhoneNumber::class, 'whatsapp' => PhoneNumber::class];
 
     protected static function slugSource(): string
     {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PhoneNumber;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\RevalidatesFrontend;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,8 @@ class Setting extends Model
         'whatsapp',
         'auto_translate',
         'translation_glossary',
+        'candidate_mails',
+        'retention_months',
     ];
 
     /** Noms à ne jamais traduire et termes imposés (spec R2 §3.2) ; même liste que la migration. */
@@ -52,7 +55,11 @@ class Setting extends Model
     protected $attributes = ['auto_translate' => true];
 
     /** site_version : repère posé par les commandes de mise à niveau (emsi:site-v4 → 4), jamais par le formulaire. */
-    protected $casts = ['site_version' => 'integer', 'auto_translate' => 'boolean', 'translation_glossary' => 'array'];
+    protected $casts = [
+        'site_version' => 'integer', 'auto_translate' => 'boolean', 'translation_glossary' => 'array',
+        'candidate_mails' => 'array', 'retention_months' => 'integer',
+        'phone' => PhoneNumber::class, 'whatsapp' => PhoneNumber::class,
+    ];
 
     /** Paramètres uniques du site (créés à la première lecture). */
     public static function current(): self

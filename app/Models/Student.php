@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PhoneNumber;
 use App\Enums\Gender;
 use App\Models\Concerns\BelongsToCampus;
 use App\Services\StudentNumberService;
@@ -22,6 +23,7 @@ class Student extends Model
     ];
 
     protected $casts = [
+        'phone' => PhoneNumber::class,
         'gender' => Gender::class,
         'birth_date' => 'date',
     ];
