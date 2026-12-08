@@ -3,6 +3,8 @@
 Ce guide s'adresse à l'équipe de l'école. Aucune connaissance technique n'est nécessaire.
 
 **Adresse :** `https://emsi.sn/admin` — connectez-vous avec l'e-mail et le mot de passe fournis par le directeur.
+
+**Double authentification.** Le directeur et le gestionnaire la configurent à leur première connexion : installez sur votre téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator…), scannez le QR code affiché, puis saisissez le code à 6 chiffres. **Notez les codes de secours** dans un endroit sûr : ils remplacent le téléphone en cas de perte. Ensuite, chaque connexion demande le mot de passe puis le code du moment. Les autres rôles peuvent l'activer dans « Mon profil » (conseillé).
 Mot de passe oublié : lien « Mot de passe oublié ? » sur la page de connexion.
 
 ## Qui fait quoi ?
