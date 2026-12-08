@@ -52,27 +52,31 @@ class CashRegister
         }
 
         $place = $this->resolvePlace($data['place_id'] ?? null, $by, $enrollment);
-        $this->ensureNotClosed($occurredOn, $place);
 
         $label = filled($data['label'] ?? null)
             ? $data['label']
             : $category->getLabel().($enrollment ? ' — '.$enrollment->student->full_name : '');
 
-        return DB::transaction(fn () => CashTransaction::create([
-            'place_id' => $place?->id,
-            'number' => $this->nextNumber($direction, $occurredOn, $place),
-            'direction' => $direction,
-            'category' => $category,
-            'amount' => $amount,
-            'method' => $method,
-            'external_reference' => $data['external_reference'] ?? null,
-            'occurred_on' => $occurredOn->toDateString(),
-            'enrollment_id' => $enrollment?->id,
-            'payee' => $data['payee'] ?? null,
-            'label' => $label,
-            'notes' => $data['notes'] ?? null,
-            'created_by' => $by->id,
-        ]));
+        return DB::transaction(function () use ($place, $occurredOn, $direction, $category, $amount, $method, $data, $enrollment, $label, $by) {
+            $this->lockRegister($place);
+            $this->ensureNotClosed($occurredOn, $place);
+
+            return CashTransaction::create([
+                'place_id' => $place?->id,
+                'number' => $this->nextNumber($direction, $occurredOn, $place),
+                'direction' => $direction,
+                'category' => $category,
+                'amount' => $amount,
+                'method' => $method,
+                'external_reference' => $data['external_reference'] ?? null,
+                'occurred_on' => $occurredOn->toDateString(),
+                'enrollment_id' => $enrollment?->id,
+                'payee' => $data['payee'] ?? null,
+                'label' => $label,
+                'notes' => $data['notes'] ?? null,
+                'created_by' => $by->id,
+            ]);
+        });
     }
 
     /** Annule une écriture par une contre-écriture datée du jour. */
@@ -91,9 +95,13 @@ class CashRegister
             throw new BusinessRuleException('Cette écriture appartient à la caisse d\'un autre campus.');
         }
         $place = $transaction->place;
-        $this->ensureNotClosed(today(), $place);
 
         return DB::transaction(function () use ($transaction, $by, $reason, $place) {
+            $this->lockRegister($place);
+            $this->ensureNotClosed(today(), $place);
+            if ($transaction->refresh()->isCancelled()) {
+                throw new BusinessRuleException("L'écriture {$transaction->number} est déjà annulée.");
+            }
             $direction = $transaction->direction === CashDirection::IN ? CashDirection::OUT : CashDirection::IN;
 
             $reversal = CashTransaction::create([
@@ -125,35 +133,39 @@ class CashRegister
             throw new BusinessRuleException('Vous ne pouvez clôturer que la caisse de votre campus.');
         }
 
-        $last = $this->forPlace(CashClosing::query(), $place)->orderByDesc('period_end')->first();
-        $periodStart = $last
-            ? $last->period_end->copy()->addDay()
-            : Carbon::parse((string) ($this->forPlace(CashTransaction::query(), $place)->min('occurred_on') ?? $periodEnd->toDateString()));
+        return DB::transaction(function () use ($place, $periodEnd, $countedCash, $by, $notes) {
+            $this->lockRegister($place);
 
-        if ($periodEnd->lt($periodStart)) {
-            throw new BusinessRuleException('Cette période est déjà clôturée.');
-        }
-        if ($periodEnd->isAfter(today())) {
-            throw new BusinessRuleException('On ne peut pas clôturer une période future.');
-        }
+            $last = $this->forPlace(CashClosing::query(), $place)->orderByDesc('period_end')->first();
+            $periodStart = $last
+                ? $last->period_end->copy()->addDay()
+                : Carbon::parse((string) ($this->forPlace(CashTransaction::query(), $place)->min('occurred_on') ?? $periodEnd->toDateString()));
 
-        $opening = $last?->closing_balance ?? 0;
-        $inPeriod = $this->forPlace(CashTransaction::query(), $place)->whereBetween('occurred_on', [$periodStart->toDateString(), $periodEnd->toDateString()]);
-        $totalIn = (int) (clone $inPeriod)->where('direction', CashDirection::IN)->sum('amount');
-        $totalOut = (int) (clone $inPeriod)->where('direction', CashDirection::OUT)->sum('amount');
+            if ($periodEnd->lt($periodStart)) {
+                throw new BusinessRuleException('Cette période est déjà clôturée.');
+            }
+            if ($periodEnd->isAfter(today())) {
+                throw new BusinessRuleException('On ne peut pas clôturer une période future.');
+            }
 
-        return CashClosing::create([
-            'place_id' => $place?->id,
-            'period_start' => $periodStart->toDateString(),
-            'period_end' => $periodEnd->toDateString(),
-            'opening_balance' => $opening,
-            'total_in' => $totalIn,
-            'total_out' => $totalOut,
-            'closing_balance' => $opening + $totalIn - $totalOut,
-            'counted_cash' => $countedCash,
-            'notes' => $notes,
-            'closed_by' => $by->id,
-        ]);
+            $opening = $last?->closing_balance ?? 0;
+            $inPeriod = $this->forPlace(CashTransaction::query(), $place)->whereBetween('occurred_on', [$periodStart->toDateString(), $periodEnd->toDateString()]);
+            $totalIn = (int) (clone $inPeriod)->where('direction', CashDirection::IN)->sum('amount');
+            $totalOut = (int) (clone $inPeriod)->where('direction', CashDirection::OUT)->sum('amount');
+
+            return CashClosing::create([
+                'place_id' => $place?->id,
+                'period_start' => $periodStart->toDateString(),
+                'period_end' => $periodEnd->toDateString(),
+                'opening_balance' => $opening,
+                'total_in' => $totalIn,
+                'total_out' => $totalOut,
+                'closing_balance' => $opening + $totalIn - $totalOut,
+                'counted_cash' => $countedCash,
+                'notes' => $notes,
+                'closed_by' => $by->id,
+            ]);
+        });
     }
 
     /** Solde de caisse d'un campus (ou de tous les campus), contre-écritures incluses, jusqu'à une date. */
@@ -202,6 +214,17 @@ class CashRegister
     private function forPlace($query, ?Place $place)
     {
         return $place ? $query->where('place_id', $place->id) : $query->whereNull('place_id');
+    }
+
+    /**
+     * Une seule opération à la fois par caisse : deux encaissements ou une clôture simultanés
+     * attendent leur tour (verrou sur une ligne dédiée de la table des numéros).
+     */
+    private function lockRegister(?Place $place): void
+    {
+        $key = 'cash-lock:'.($place?->id ?? 'central');
+        DB::table('sequences')->insertOrIgnore(['key' => $key, 'last_value' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sequences')->where('key', $key)->lockForUpdate()->first();
     }
 
     private function ensureNotClosed(CarbonInterface $date, ?Place $place): void
