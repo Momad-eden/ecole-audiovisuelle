@@ -22,7 +22,7 @@
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif; /* une famille de moins à télécharger (P5) */
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --animate-marquee: marquee 38s linear infinite;
@@ -365,6 +365,35 @@ body::after {
 [data-reveal] {
   transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Chargement d'une page (loading.tsx) : une ligne de lumière balaie la scène, après un court délai. */
+.loading-light {
+  background: linear-gradient(90deg, transparent, var(--color-brand), transparent) no-repeat;
+  background-size: 35% 100%;
+  background-position: 50% 0;
+  opacity: 0;
+  animation: loading-in 0.2s ease-out 0.3s forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading-light { animation: loading-in 0.2s ease-out 0.3s forwards, loading-light 1.4s ease-in-out 0.3s infinite; }
+}
+@keyframes loading-in { to { opacity: 0.85; } }
+@keyframes loading-light { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+/* Campus à la une : une poursuite s'allume une fois sur le nom de la ville (InView la retient hors écran). */
+.campus-spot {
+  background: radial-gradient(42% 52% at 20% 34%, color-mix(in oklab, var(--color-brand) 30%, transparent), transparent 72%);
+}
+.campus-city {
+  text-shadow: 0 0 70px color-mix(in oklab, var(--color-brand) 40%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus-spot { animation: campus-spot 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both; }
+}
+@keyframes campus-spot {
+  from { opacity: 0; transform: translate(-10%, -6%) scale(0.55); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Animations continues suspendues hors écran (voir InView). */

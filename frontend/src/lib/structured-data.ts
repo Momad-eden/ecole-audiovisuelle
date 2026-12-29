@@ -22,14 +22,30 @@ export function pageStructuredData(page: Pick<Page, "title" | "domain" | "blocks
 
   if (campus) {
     const place = places.find((p) => p.id === campus.id);
-    const city = place?.city ?? campus.city;
-    const address: JsonLd = { "@type": "PostalAddress" };
-    if (place?.address) address.streetAddress = place.address;
-    if (city) address.addressLocality = city;
-    address.addressCountry = "SN";
-    return { "@context": "https://schema.org", "@type": "EducationalOrganization", name: campus.name, url, inLanguage, address, ...(place?.phone ? { telephone: place.phone } : {}) };
+    return {
+      "@context": "https://schema.org", "@type": "EducationalOrganization", name: campus.name, url, inLanguage,
+      address: postalAddress(place, campus.city),
+      ...(place?.tagline ? { description: place.tagline } : {}),
+      ...(place?.phone ? { telephone: place.phone } : {}),
+      parentOrganization: { "@type": "EducationalOrganization", name: "EMSI" },
+    };
   }
-  if (page.domain === "emsi") return { "@context": "https://schema.org", "@type": "EducationalOrganization", name: page.title, url, inLanguage };
+  if (page.domain === "emsi") {
+    // Les campus, dans l'ordre de l'admin (Dakar, au Grand Théâtre National, en premier).
+    const campuses = places.filter((p) => p.kind === "campus");
+    return {
+      "@context": "https://schema.org", "@type": "EducationalOrganization", name: page.title, url, inLanguage,
+      ...(campuses.length > 0 ? { location: campuses.map((p) => ({ "@type": "Place", name: p.name, address: postalAddress(p, p.city) })) } : {}),
+    };
+  }
   if (page.domain === "maison" || page.domain === "studio") return { "@context": "https://schema.org", "@type": "Organization", name: page.title, url, inLanguage };
   return null;
+}
+
+function postalAddress(place: Place | undefined, city: string | null): JsonLd {
+  const address: JsonLd = { "@type": "PostalAddress" };
+  if (place?.address) address.streetAddress = place.address;
+  if (place?.city ?? city) address.addressLocality = place?.city ?? city;
+  address.addressCountry = "SN";
+  return address;
 }

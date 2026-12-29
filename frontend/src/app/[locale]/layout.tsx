@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Archivo, Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo, Fraunces, JetBrains_Mono } from "next/font/google";
 import { AudioProvider } from "@/components/audio/AudioProvider";
 import { PlayerBar } from "@/components/audio/PlayerBar";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
@@ -15,11 +15,10 @@ import { defaultShareImage } from "@/lib/metadata";
 import { siteUrl } from "@/lib/utils";
 import "../globals.css";
 
-// Archivo variable : l'axe de largeur (wdth) donne les titres d'affiche étendus.
+// Archivo variable : l'axe de largeur (wdth) donne les titres d'affiche étendus ; à largeur normale, le texte courant.
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", display: "swap", axes: ["wdth"] });
 // Police « élégante » : mots mis en valeur dans les titres (*mot*) et éditeur ; téléchargée seulement si un texte l'utilise.
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", style: ["normal", "italic"], preload: false });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 // Police des petits cartels : non préchargée, pour laisser la bande passante aux titres.
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap", preload: false });
 
@@ -66,7 +65,7 @@ export default async function RootLayout({ children, params }: Props) {
   };
 
   return (
-    <html lang={locale} data-theme="dark" suppressHydrationWarning className={`${archivo.variable} ${fraunces.variable} ${inter.variable} ${jetbrains.variable}`}>
+    <html lang={locale} data-theme="dark" suppressHydrationWarning className={`${archivo.variable} ${fraunces.variable} ${jetbrains.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

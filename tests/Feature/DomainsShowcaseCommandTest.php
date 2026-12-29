@@ -48,8 +48,8 @@ class DomainsShowcaseCommandTest extends TestCase
         $this->assertCount(3, $domains['data']['panels']);
         Storage::disk('public')->assertExists($domains['data']['panels'][0]['image']);
 
-        $this->assertSame('campus_programs', $pages['essai-domaines-campus']->blocks[0]['type']);
-        $this->assertSame($this->dakar->id, $pages['essai-domaines-campus']->blocks[0]['data']['campus_id']);
+        $this->assertSame(['campus_spotlight', 'campus_programs'], array_slice(array_column($pages['essai-domaines-campus']->blocks, 'type'), 0, 2));
+        $this->assertSame($this->dakar->id, $pages['essai-domaines-campus']->blocks[1]['data']['campus_id']);
         $this->assertSame('support_form', $pages['essai-domaines-soutenir']->blocks[0]['type']);
         $file = $pages['essai-domaines-documents']->blocks[0]['data']['files'][0]['file'];
         Storage::disk('public')->assertExists($file);

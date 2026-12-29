@@ -24,6 +24,7 @@ export const fr = {
   },
 
   common: {
+    loadingPage: "Chargement de la page…",
     newTab: "(nouvel onglet)",
     discover: "Découvrir",
     learnMore: "En savoir plus",
@@ -163,6 +164,8 @@ export const fr = {
   campus: {
     apply: (city: string) => `Candidater à ${city}`,
     discover: "Découvrir le campus",
+    spotlight: "Campus à la une",
+    programsHere: "Formations proposées ici",
     programsTitle: (city: string) => `Les formations à ${city}`,
     noPrograms: "Aucune formation n'est ouverte pour le moment dans ce campus.",
     starts: (date: string) => `Rentrée le ${date}`,

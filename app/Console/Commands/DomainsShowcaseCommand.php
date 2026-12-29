@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Pages d'essai des blocs « Nos trois lieux », « Formations de ce campus », « Nous soutenir » et
+ * Pages d'essai des blocs « Nos trois lieux », « Campus à la une », « Formations de ce campus », « Nous soutenir » et
  * « Documents à télécharger », et une formation d'essai proposée seulement dans le premier campus,
  * pour les parcours Playwright. Lancée par la préparation des tests e2e et supprimée à la fin (--remove) :
  * rien de tout cela ne doit rester dans une base qui partira en production.
@@ -73,9 +73,16 @@ class DomainsShowcaseCommand extends Command
         ]]]);
 
         // Un bloc par campus (le premier d'abord) : la formation d'essai ne doit apparaître que dans le premier.
-        $this->page('essai-domaines-campus', 'Essai — Formations du campus', 'emsi', $campuses->take(2)->map(fn (Place $campus) => [
-            'type' => 'campus_programs', 'data' => ['title' => "Les formations à {$campus->city}", 'campus_id' => $campus->id],
-        ])->values()->all());
+        // « Campus à la une » sur le premier campus, puis un bloc de formations par campus (le premier d'abord).
+        $this->page('essai-domaines-campus', 'Essai — Formations du campus', 'emsi', [
+            ['type' => 'campus_spotlight', 'data' => [
+                'campus_id' => $campuses->first()->id, 'eyebrow' => 'Campus à la une', 'show_programs' => true,
+                'facts' => [['value' => '154 m²', 'label' => 'de studio']],
+            ]],
+            ...$campuses->take(2)->map(fn (Place $campus) => [
+                'type' => 'campus_programs', 'data' => ['title' => "Les formations à {$campus->city}", 'campus_id' => $campus->id],
+            ])->values()->all(),
+        ]);
 
         $this->page('essai-domaines-soutenir', 'Essai — Nous soutenir', 'general', [['type' => 'support_form', 'data' => [
             'title' => 'Nous soutenir', 'text' => 'Partenaires, mécènes et donateurs : écrivez-nous, nous vous répondrons rapidement.',

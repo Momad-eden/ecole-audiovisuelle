@@ -6,6 +6,7 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { Section, SectionTitle } from "@/components/ui/Section";
 import { UniverseVisual } from "@/components/universe/UniverseVisual";
 import { getDictionary } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { Place, UniverseVisualKind } from "@/lib/types";
 import type { BlockProps } from "./types";
 
@@ -16,8 +17,11 @@ const LOOKS: { accent: string; visual: UniverseVisualKind }[] = [
   { accent: "var(--color-violet)", visual: "image" },
 ];
 
-/** Les campus de l'EMSI côte à côte : mêmes formations, chacun avec son lieu et ses atouts. */
-export function CampusesBlock({ data, locale }: BlockProps<{ eyebrow?: string; title?: string; text?: string; items?: Place[] }>) {
+/**
+ * Les campus de l'EMSI : mêmes formations, chacun avec son lieu et ses atouts. Le premier (ordre de l'admin,
+ * Dakar au Grand Théâtre) est présenté en grand, sauf si l'équipe choisit des cartes de même taille.
+ */
+export function CampusesBlock({ data, locale }: BlockProps<{ eyebrow?: string; title?: string; text?: string; equalCards?: boolean; items?: Place[] }>) {
   const { campus: t, common } = getDictionary(locale);
   const campuses = data.items ?? [];
   if (campuses.length === 0) return null;
@@ -28,18 +32,21 @@ export function CampusesBlock({ data, locale }: BlockProps<{ eyebrow?: string; t
       <div className={campuses.length > 1 ? "grid gap-5 lg:grid-cols-2" : "max-w-3xl"}>
         {campuses.map((campus, index) => {
           const look = LOOKS[index % LOOKS.length];
+          const featured = !data.equalCards && campuses.length > 1 && index === 0;
+          // Deux campus : le second passe aussi en pleine largeur, plus compact (pas de carte seule à moitié vide).
+          const wide = featured || (!data.equalCards && campuses.length === 2);
           const phone = campus.phone?.replace(/[^0-9+]/g, "");
           return (
-            <Reveal key={campus.id} delay={index * 120} className="h-full">
-              <article className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-line bg-night-2" style={{ ["--accent" as string]: look.accent }}>
-                <div className="relative aspect-[16/10] overflow-hidden border-b border-line" style={{ background: "radial-gradient(80% 70% at 60% 30%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 70%)" }}>
+            <Reveal key={campus.id} delay={index * 120} className={cn("h-full", wide && "lg:col-span-2")}>
+              <article className={cn("group flex h-full flex-col overflow-hidden rounded-[2rem] border border-line bg-night-2", wide && "lg:flex-row")} style={{ ["--accent" as string]: look.accent }}>
+                <div className={cn("relative aspect-[16/10] overflow-hidden border-b border-line", wide && "lg:aspect-auto lg:shrink-0 lg:border-b-0 lg:border-r", wide && (featured ? "lg:min-h-[30rem] lg:w-[55%]" : "lg:min-h-[20rem] lg:w-[40%]"))} style={{ background: "radial-gradient(80% 70% at 60% 30%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 70%)" }}>
                   {campus.image ? (
-                    <MediaImage image={campus.image} sizes="(min-width: 1024px) 50vw, 100vw" className="transition duration-700 group-hover:scale-105" />
+                    <MediaImage image={campus.image} sizes={featured ? "(min-width: 1024px) 55vw, 100vw" : "(min-width: 1024px) 50vw, 100vw"} className="transition duration-700 group-hover:scale-105" />
                   ) : (
                     <InView className="absolute inset-6"><UniverseVisual kind={look.visual} /></InView>
                   )}
                   <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-night-2 to-transparent" aria-hidden />
-                  <p className="display absolute bottom-4 left-6 text-[clamp(2.6rem,6vw,4.6rem)] leading-none text-ink drop-shadow-[0_2px_20px_rgb(0_0_0/0.5)]">{campus.city ?? campus.name}</p>
+                  <p className={cn("display absolute bottom-4 left-6 leading-none text-ink drop-shadow-[0_2px_20px_rgb(0_0_0/0.5)]", featured ? "text-[clamp(2.6rem,7vw,6.5rem)]" : "text-[clamp(2.6rem,6vw,4.6rem)]")}>{campus.city ?? campus.name}</p>
                 </div>
                 <div className="flex flex-1 flex-col p-7 sm:p-9">
                   <p className="cartel text-[var(--accent-ink)]">{campus.name}</p>

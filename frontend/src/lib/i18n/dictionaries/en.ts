@@ -22,6 +22,7 @@ export const en: Dictionary = {
   },
 
   common: {
+    loadingPage: "Loading the page…",
     newTab: "(opens in a new tab)",
     discover: "Discover",
     learnMore: "Learn more",
@@ -161,6 +162,8 @@ export const en: Dictionary = {
   campus: {
     apply: (city: string) => `Apply in ${city}`,
     discover: "Discover the campus",
+    spotlight: "Featured campus",
+    programsHere: "Programmes offered here",
     programsTitle: (city: string) => `Programmes in ${city}`,
     noPrograms: "No programme is currently open at this campus.",
     starts: (date: string) => `Starts ${date}`,
