@@ -12,6 +12,7 @@ use App\Notifications\ApplicationDecision;
 use App\Services\ApplicationWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -102,5 +103,16 @@ class CandidateCommunicationTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'communication']));
         Livewire::test(SiteSettings::class)->assertSee('E-mails aux candidats')->assertDontSee('Protection des données');
+    }
+
+    public function test_settings_migration_rolls_back_cleanly(): void
+    {
+        $path = 'database/migrations/2026_12_08_110000_add_candidate_mails_and_retention_to_settings.php';
+        $this->artisan('migrate:rollback', ['--path' => $path])->assertSuccessful();
+        $this->assertFalse(Schema::hasColumn('settings', 'candidate_mails'));
+        $this->assertFalse(Schema::hasColumn('settings', 'retention_months'));
+
+        $this->artisan('migrate', ['--path' => $path])->assertSuccessful();
+        $this->assertTrue(Schema::hasColumn('settings', 'retention_months'));
     }
 }
