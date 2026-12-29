@@ -34,7 +34,7 @@ export function CampusSpotlightBlock({ data, locale }: BlockProps<CampusSpotligh
         {image ? (
           <MediaImage image={image} sizes="(min-width: 1024px) 66vw, 100vw" className="opacity-60" />
         ) : (
-          <InView className="absolute inset-y-10 right-6 left-1/3 opacity-50 lg:left-1/4"><UniverseVisual kind="stage" /></InView>
+          <InView className="absolute inset-y-10 right-6 left-1/3 opacity-50 lg:left-1/4 lg:top-[38%]"><UniverseVisual kind="stage" /></InView>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-night via-night/85 to-night/40 lg:bg-gradient-to-r lg:from-night lg:via-night/70 lg:to-transparent" aria-hidden />
       </div>

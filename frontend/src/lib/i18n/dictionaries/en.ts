@@ -22,7 +22,6 @@ export const en: Dictionary = {
   },
 
   common: {
-    loadingPage: "Loading the page…",
     newTab: "(opens in a new tab)",
     discover: "Discover",
     learnMore: "Learn more",

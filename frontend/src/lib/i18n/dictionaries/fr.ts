@@ -24,7 +24,6 @@ export const fr = {
   },
 
   common: {
-    loadingPage: "Chargement de la page…",
     newTab: "(nouvel onglet)",
     discover: "Découvrir",
     learnMore: "En savoir plus",

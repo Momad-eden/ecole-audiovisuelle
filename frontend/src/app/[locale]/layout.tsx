@@ -70,6 +70,7 @@ export default async function RootLayout({ children, params }: Props) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-dvh bg-night text-ink">
+        <div className="nav-light" aria-hidden />
         <I18nProvider locale={locale}>
           <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand focus:px-5 focus:py-3 focus:text-on-accent">
             {getDictionary(locale).header.skipToContent}
