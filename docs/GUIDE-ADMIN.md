@@ -110,6 +110,10 @@ Menu **Univers & réalisations › Univers** : nom, couleur de lumière, **anima
 5. Après l'entretien : **Changer d'étape** › « Entretien passé », puis la décision (gestionnaire ou directeur) : Acceptée, Liste d'attente ou Refusée.
 6. Candidature acceptée : **Inscrire comme étudiant**. Le matricule et l'inscription sont créés, avec les frais de la session.
 
+**Le candidat est prévenu par e-mail** à chaque étape importante : invitation à l'entretien (avec la date et le lieu), acceptation, liste d'attente, refus. Pour changer ces messages : **Réglages du site › E-mails aux candidats**. Un champ laissé vide garde le message proposé. Les mots entre accolades sont remplacés automatiquement : {prenom}, {formation}, {reference}, {date} et {lieu}.
+
+**Durée de conservation** : les pièces justificatives des candidatures refusées, retirées ou supprimées sont effacées automatiquement après 12 mois sans activité sur le dossier. Le directeur peut changer ce délai dans **Réglages du site › Protection des données**. L'identité et l'historique du dossier restent consultables. Indiquez ce délai sur la page « Protection des données » du site.
+
 ## 6. Encaisser un paiement
 
 **Depuis la fiche de l'étudiant** (le plus simple) : **Scolarité › Étudiants** › l'étudiant › ligne de son inscription › **Encaisser**. Indiquez le montant, le moyen (espèces, Wave, Orange Money…) et la référence éventuelle. Une notification propose d'**imprimer le reçu**.
