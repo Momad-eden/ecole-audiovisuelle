@@ -100,6 +100,8 @@ composer install && php artisan migrate && php artisan db:seed
 php artisan test                 # SQLite en mémoire (rapide)
 composer test:mysql              # même suite sur MySQL 8.4 (conteneur Docker jetable, port 33306)
 php artisan emsi:create-admin    # créer un compte (aucun compte par défaut)
+php artisan emsi:mise-a-niveau [--home]  # met une base existante au niveau du site actuel (enchaîne site-v2, impact-live, site-v3, site-v4 si besoin)
+php artisan emsi:campus-dakar [--force]  # mise en avant du campus de Dakar en BROUILLON (page du campus, « Campus à la une » sur l'accueil) ; corrige un campus sans code de caisse
 php artisan emsi:site-v2         # mettre à niveau une base existante vers le site « Plein feux » (relançable)
 php artisan emsi:impact-live     # ajouter Impact Live et le campus de Saint-Louis à une base existante (relançable)
 php artisan emsi:site-v3         # page L'École à deux campus, chiffres clés et agenda sur l'accueil (relançable)
@@ -137,5 +139,5 @@ npm run lint && npm run build
 - **Prochaine étape — mise en ligne** : l'EMSI réserve `emsi.sn` (bureau d'enregistrement accrédité NIC Sénégal) et commande un OVHcloud VPS-2 (Ubuntu 24.04). Ensuite installation selon `DEPLOYMENT.md`, en **transférant la base et `storage/app` locales** (le contenu y est déjà saisi, déjà mis à niveau), pas en repartant d'un `db:seed` ; sur un `db:seed`, lancer `migrate` puis `emsi:site-v4 --home`.
 - **Attendu de l'école** : photos, tarifs du studio, matériel à louer, dates de rentrée, coordonnées des quatre lieux, mentions légales, comptes de l'équipe, boîtes mail.
 - **Documents** : présentation du site à Boubacar Tall et guide de mise en ligne (domaine, serveur, e-mails, budget), publiés comme pages privées claude.ai ; guide de l'équipe `docs/GUIDE-ADMIN.md`.
-- **Restes techniques** : fichiers front hérités à la racine (`package.json`, `vite.config.js`, `tailwind.config.js`, `resources/css`) sans usage par Filament ; le parcours e2e de l'accueil dépend du contenu de la base locale.
+- **Restes techniques** : le parcours e2e de l'accueil dépend du contenu de la base locale (les fichiers Vite hérités de la racine sont retirés ; `package.json` racine ne garde que `concurrently`).
 - **Circuit de livraison** : branche dédiée → suites vertes → accord de Momar → push, PR, CI verte, fusion. Momar modifie souvent le contenu dans l'admin local : ne pas réécrire une page en base qu'il vient de modifier.

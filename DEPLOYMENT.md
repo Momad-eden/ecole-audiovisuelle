@@ -304,7 +304,9 @@ Si la compilation échoue, la version en ligne reste en place et le message l'in
 - **Première installation** : `./deploy.sh site` compile et met en ligne le site seul (§ 7).
 - **Revenir en arrière côté Laravel** : `git checkout <commit précédent>`, puis `composer install --no-dev` et `php artisan optimize`. N'annulez une migration (`php artisan migrate:rollback --step=1`) qu'après une sauvegarde de la base (§ 10).
 
-Pour une base installée avant ces versions, une seule fois chacune : `php artisan emsi:site-v2`, `emsi:impact-live`, `emsi:site-v3`, puis `emsi:site-v4 --home` (site des trois domaines, après `php artisan migrate` ; relancée, elle ne refait que les liens et la page EMSI, voir § 6).
+Pour une base installée avant ces versions : `php artisan migrate`, puis `php artisan emsi:mise-a-niveau --home`. Cette commande enchaîne les mises à niveau nécessaires (`emsi:site-v2`, `emsi:impact-live`, `emsi:site-v3`, `emsi:site-v4`) ; toutes sont relançables sans perte. Relancée sur une base déjà à jour, elle ne refait que les liens et la page EMSI (voir § 6).
+
+Pour mettre en avant le campus de Dakar : `php artisan emsi:campus-dakar`. La commande prépare en **brouillon** la page du campus et un bloc « Campus à la une » sur l'accueil, à relire puis publier depuis l'admin.
 
 ## 12. Vérifications après déploiement
 
