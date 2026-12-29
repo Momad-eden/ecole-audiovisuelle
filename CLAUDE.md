@@ -136,6 +136,13 @@ npm run lint && npm run build
   - Déploiement : `deploy.sh` compile le site dans `site-releases/<date>`, bascule `site-current`, `./deploy.sh rollback`.
   - CI : `composer audit`, `npm audit`, Dependabot, et parcours Playwright sur une base de démonstration (`migrate --seed` puis `emsi:site-v4 --home`) : 136 réussis, 14 ignorés selon l'écran.
   - Migrations appliquées à la base locale (aucun numéro modifié). Suites : 425 tests Laravel, 83 tests unitaires.
+- **Campus de Dakar mis en avant et fin de l'audit (branche `feat/campus-dakar`, partie de l'étape 2, 29/12/2026)** :
+  - Bloc « Campus à la une » (`campus_spotlight`) : la ville en grand, poursuite qui s'allume une fois, accroche et points forts du lieu, chiffres clés et formations du campus.
+  - Bloc « Nos campus » : le premier campus (ordre de Administration › Lieux, Dakar) en grand ; option « Cartes de même taille ».
+  - `emsi:campus-dakar` : page Dakar complète et « Campus à la une » sur l'accueil, en **brouillon** (lancée sur la base locale : à relire puis publier dans l'admin). Le code de caisse est obligatoire pour un campus (STL donné à Saint-Louis).
+  - JSON-LD : campus listés, Dakar en premier.
+  - Audit : A2 (ligne de lumière pendant la navigation via `useLinkStatus` ; pas de `loading.tsx`, qui faisait répondre 200 aux pages inconnues), P5 (Inter retirée, texte en Archivo), Q1 (restes Vite retirés, `emsi:mise-a-niveau`), Q2 (`ApiContractTest`). P2 écarté : l'API `site`, relue par chaque page, dépend de presque tous les contenus. **Reste F3** (médiathèque centrale, 4 à 6 jours), à décider à part.
+  - Suites : 435 tests Laravel (SQLite et MySQL), 84 tests unitaires, 138 parcours Playwright sur base de démonstration (14 ignorés selon l'écran).
 - **Prochaine étape — mise en ligne** : l'EMSI réserve `emsi.sn` (bureau d'enregistrement accrédité NIC Sénégal) et commande un OVHcloud VPS-2 (Ubuntu 24.04). Ensuite installation selon `DEPLOYMENT.md`, en **transférant la base et `storage/app` locales** (le contenu y est déjà saisi, déjà mis à niveau), pas en repartant d'un `db:seed` ; sur un `db:seed`, lancer `migrate` puis `emsi:site-v4 --home`.
 - **Attendu de l'école** : photos, tarifs du studio, matériel à louer, dates de rentrée, coordonnées des quatre lieux, mentions légales, comptes de l'équipe, boîtes mail.
 - **Documents** : présentation du site à Boubacar Tall et guide de mise en ligne (domaine, serveur, e-mails, budget), publiés comme pages privées claude.ai ; guide de l'équipe `docs/GUIDE-ADMIN.md`.
