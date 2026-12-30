@@ -166,7 +166,8 @@ export const fr = {
     spotlight: "Campus à la une",
     programsHere: "Formations proposées ici",
     programsTitle: (city: string) => `Les formations à ${city}`,
-    noPrograms: "Aucune formation n'est ouverte pour le moment dans ce campus.",
+    noPrograms: "Les formations de ce campus seront bientôt en ligne. En attendant, découvrez toutes les formations de l'EMSI ou écrivez-nous.",
+    allPrograms: "Toutes les formations",
     starts: (date: string) => `Rentrée le ${date}`,
   },
 

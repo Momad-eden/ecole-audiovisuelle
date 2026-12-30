@@ -164,7 +164,8 @@ export const en: Dictionary = {
     spotlight: "Featured campus",
     programsHere: "Programmes offered here",
     programsTitle: (city: string) => `Programmes in ${city}`,
-    noPrograms: "No programme is currently open at this campus.",
+    noPrograms: "This campus's programmes will be online soon. Meanwhile, explore all EMSI programmes or write to us.",
+    allPrograms: "All programmes",
     starts: (date: string) => `Starts ${date}`,
   },
 

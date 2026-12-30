@@ -588,7 +588,7 @@ class ContentSeeder extends Seeder
                     ['value' => '2', 'label' => 'campus', 'detail' => 'Dakar et Saint-Louis'],
                     ['value' => '5', 'label' => 'filières techniques', 'detail' => 'Son, lumière, régie, infographie, cadrage'],
                 ]]],
-                ['text', ['title' => 'Notre histoire', 'body' => '<p>Créée en 2016, l\'EMSI est une école de formations technico-artistiques. Elle a développé des Certificats de Spécialité (CS) et des BTS dans les métiers du spectacle vivant, et met à la disposition de ses apprenants un parc matériel professionnel, dont un studio de 154 m² et une scène live.</p><p>Fondée par Boubacar Tall, ingénieur du son sénégalais basé à Saint-Louis, l\'EMSI grandit aux côtés d\'Impact Live Studio, d\'Impact Live Events et du Centre culturel Habib Faye.</p>']],
+                ['text', ['title' => 'Notre histoire', 'body' => '<p>Créée en 2016, l\'EMSI est une école de formations technico-artistiques. Elle a développé des Certificats de Spécialité (CS) et des BTS dans les métiers du spectacle vivant, et met à la disposition de ses apprenants un parc matériel professionnel, dont un studio de 154 m² et une scène live.</p><p>Fondée par Boubacar Tall, ingénieur du son sénégalais basé à Saint-Louis, l\'EMSI grandit aux côtés d\'Impact Live Studio et du Centre culturel Habib Faye.</p>']],
                 ['cards', ['title' => 'Notre pédagogie', 'items' => [
                     ['icon' => 'sparkles', 'title' => 'La pratique d\'abord', 'text' => 'Les apprenants sont placés en situation réelle, sur du matériel professionnel.'],
                     ['icon' => 'users', 'title' => 'Un suivi individualisé', 'text' => 'Chaque parcours est accompagné par l\'équipe pédagogique de l\'EMSI.'],

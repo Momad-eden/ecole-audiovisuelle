@@ -87,6 +87,7 @@ export function VideoBlock({ data, locale }: BlockProps<VideoData>) {
 }
 
 export function StatsBlock({ data }: BlockProps<StatsData>) {
+  const count = (data.items ?? []).length;
   return (
     <Section>
       <SectionTitle title={data.title} />
@@ -94,7 +95,7 @@ export function StatsBlock({ data }: BlockProps<StatsData>) {
         {(data.items ?? []).map((item, i) => (
           <Reveal key={item.label} delay={i * 100} className={cn("relative flex flex-col py-10 sm:px-8 sm:py-12", i > 0 && "border-t border-line sm:border-t-0 sm:border-l")}>
             <dt className="cartel order-2 mt-5 text-ink">{item.label}</dt>
-            <dd className="display order-1 text-[clamp(3.6rem,8vw,7rem)] leading-none text-[var(--accent-ink)]">
+            <dd className={cn("display order-1 whitespace-nowrap leading-none text-[var(--accent-ink)]", count >= 4 ? "text-[clamp(3.2rem,6vw,5.6rem)]" : "text-[clamp(3.6rem,8vw,7rem)]")}>
               <CountUp value={item.value} />
             </dd>
             {item.detail && <dd className="order-3 mt-2 max-w-xs text-sm text-ink-muted">{item.detail}</dd>}
