@@ -212,8 +212,8 @@ final class PageBlocks
     private static function image(string $name = 'image', string $label = 'Image', bool $required = false): array
     {
         return [
-            FileUpload::make($name)->label($label)->image()->disk('public')->directory('pages')
-                ->imageEditor()->maxSize(8192)->required($required),
+            MediaPicker::attach(FileUpload::make($name)->label($label)->image()->disk('public')->directory('pages')
+                ->imageEditor()->maxSize(8192)->required($required), "{$name}_alt"),
             TextInput::make("{$name}_alt")->label('Description de l\'image (accessibilité)')->maxLength(200)
                 ->required(fn ($get) => filled($get($name))),
         ];
@@ -276,11 +276,11 @@ final class PageBlocks
             self::audioUpload('sound', 'Son de l\'œuvre (facultatif)')
                 ->helperText('Joué en boucle quand le visiteur clique « Écouter l\'œuvre » ; sa main le déplace entre les enceintes et le rend plus ou moins brillant. Idéal : une nappe ou un extrait de 20 à 60 secondes, qui boucle sans coupure (MP3, 20 Mo maximum). Sans fichier, un son synthétique suit la main.')
                 ->visible(fn ($get) => in_array($get('layout'), ['masterpiece', 'projection'], true)),
-            FileUpload::make('images')->label(fn ($get) => $get('layout') === 'film' ? 'Photos qui défilent (sans vidéo, 2 à 4)' : 'Photos de la mosaïque (3 ou 4)')
+            MediaPicker::attach(FileUpload::make('images')->label(fn ($get) => $get('layout') === 'film' ? 'Photos qui défilent (sans vidéo, 2 à 4)' : 'Photos de la mosaïque (3 ou 4)')
                 ->image()->multiple()->reorderable()->maxFiles(4)
                 ->disk('public')->directory('pages')->maxSize(8192)
                 ->helperText(fn ($get) => $get('layout') === 'film' ? 'Utilisées tant qu\'aucune boucle vidéo n\'est déposée : elles se succèdent en fondu, avec un lent zoom. Grandes photos de préférence (au moins 1920 px de large).' : null)
-                ->visible(fn ($get) => in_array($get('layout'), ['mosaic', 'film'], true)),
+                ->visible(fn ($get) => in_array($get('layout'), ['mosaic', 'film'], true))),
             TextInput::make('caption')->label('Légende de la photo')->maxLength(120)
                 ->visible(fn ($get) => in_array($get('layout'), ['masterpiece', 'projection', 'editorial', 'mosaic', 'poster'], true))
                 ->helperText('Œuvre d\'art et Projection : le titre du cartel de musée. Éditorial, mosaïque, affiche : la légende de la photo.'),
@@ -594,9 +594,9 @@ final class PageBlocks
                     TextInput::make('value')->label('Valeur (ex. 2016, +300, 5)')->required()->maxLength(12),
                     TextInput::make('label')->label('Libellé (ex. année de création)')->required()->maxLength(40),
                 ]),
-            FileUpload::make('images')->label('Bandeau de photos (facultatif)')->image()->multiple()->reorderable()->maxFiles(12)
+            MediaPicker::attach(FileUpload::make('images')->label('Bandeau de photos (facultatif)')->image()->multiple()->reorderable()->maxFiles(12)
                 ->disk('public')->directory('pages')->maxSize(8192)
-                ->helperText('De 4 à 12 photos qui glissent lentement en continu (immobiles si le visiteur limite les animations).'),
+                ->helperText('De 4 à 12 photos qui glissent lentement en continu (immobiles si le visiteur limite les animations).')),
             TextInput::make('button_label')->label('Texte du bouton (facultatif)')->maxLength(40),
             LinkTargets::field('button_url', 'Lien du bouton')->required(fn ($get) => filled($get('button_label'))),
         ]);

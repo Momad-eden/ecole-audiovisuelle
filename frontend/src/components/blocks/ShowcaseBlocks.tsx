@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Emphasis } from "@/components/ui/Emphasis";
 import { cn } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { MediaImage } from "@/components/ui/MediaImage";
+import { ImageCredit, MediaImage } from "@/components/ui/MediaImage";
 import { Container, Section, SectionTitle } from "@/components/ui/Section";
 import { InView } from "@/components/motion/InView";
 import { Reveal } from "@/components/motion/Reveal";
@@ -60,7 +60,10 @@ export function VenueBlock({ data }: BlockProps<VenueData>) {
           <Reveal delay={150} className="relative">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line bg-night-2">
               {data.image ? (
-                <MediaImage image={data.image} sizes="(min-width: 1024px) 55vw, 100vw" />
+                <>
+                  <MediaImage image={data.image} sizes="(min-width: 1024px) 55vw, 100vw" />
+                  <ImageCredit image={data.image} />
+                </>
               ) : (
                 <InView className="absolute inset-0"><TheatreArt /></InView>
               )}

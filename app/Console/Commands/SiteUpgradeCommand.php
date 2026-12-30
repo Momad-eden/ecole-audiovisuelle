@@ -21,6 +21,7 @@ class SiteUpgradeCommand extends Command
         $steps = (int) (Setting::current()->site_version ?? 0) >= 4
             ? [['emsi:site-v4', []]]
             : [['emsi:site-v2', []], ['emsi:impact-live', []], ['emsi:site-v3', []], ['emsi:site-v4', $this->option('home') ? ['--home' => true] : []]];
+        $steps[] = ['emsi:mediatheque', []];
 
         foreach ($steps as [$command, $options]) {
             $this->line("→ {$command}");

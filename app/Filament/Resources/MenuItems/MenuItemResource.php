@@ -7,6 +7,7 @@ use App\Filament\Resources\MenuItems\Pages\EditMenuItem;
 use App\Filament\Resources\MenuItems\Pages\ListMenuItems;
 use App\Filament\Support\FrenchLabels;
 use App\Filament\Support\LinkTargets;
+use App\Filament\Support\MediaPicker;
 use App\Filament\Support\TranslationTab;
 use App\Models\MenuItem;
 use BackedEnum;
@@ -71,10 +72,10 @@ class MenuItemResource extends Resource
                         Textarea::make('description')->label('Phrase d\'accroche du panneau')->rows(2)->maxLength(140)->columnSpanFull()
                             ->helperText('Rubrique à sous-menus : affichée dans son grand panneau, avec la photo.')
                             ->visible(fn (Get $get) => $get('location') === 'main' && blank($get('parent_id')) && ! $get('is_button')),
-                        FileUpload::make('image')->label('Photo du panneau')->image()->disk('public')->directory('menus')
+                        MediaPicker::attach(FileUpload::make('image')->label('Photo du panneau')->image()->disk('public')->directory('menus')
                             ->imageEditor()->maxSize(8192)->columnSpanFull()
                             ->helperText('Rubrique à sous-menus : photo affichée à gauche de ses liens (format paysage).')
-                            ->visible(fn (Get $get) => $get('location') === 'main' && blank($get('parent_id')) && ! $get('is_button')),
+                            ->visible(fn (Get $get) => $get('location') === 'main' && blank($get('parent_id')) && ! $get('is_button'))),
                         Toggle::make('is_button')->label('Afficher comme bouton')->helperText('Ex. « Candidater »')->inline(false),
                         Toggle::make('is_visible')->label('Visible')->default(true)->inline(false),
                     ]),

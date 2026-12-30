@@ -29,11 +29,11 @@ final class Fields
     public static function image(string $field = 'cover_image', string $directory = 'images', string $label = 'Image', string $ratio = '16:9'): array
     {
         return [
-            FileUpload::make($field)->label($label)
+            MediaPicker::attach(FileUpload::make($field)->label($label)
                 ->image()->disk('public')->directory($directory)->visibility('public')
                 ->imageEditor()->imageEditorAspectRatioOptions([$ratio, '1:1', null])
                 ->maxSize(8192)
-                ->helperText('JPG, PNG ou WebP, 8 Mo maximum. Le site génère automatiquement les tailles adaptées.'),
+                ->helperText('JPG, PNG ou WebP, 8 Mo maximum. Le site génère automatiquement les tailles adaptées.'), str_replace('_image', '', $field).'_alt'),
             TextInput::make(str_replace('_image', '', $field).'_alt')->label('Description de l\'image (accessibilité)')
                 ->maxLength(200)
                 ->required(fn ($get) => filled($get($field)))

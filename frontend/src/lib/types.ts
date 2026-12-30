@@ -1,7 +1,8 @@
 import type { Locale } from "./i18n/locales";
 // Types des réponses de l'API publique Laravel (/api/v1/public).
 
-export type Image = { url: string; alt: string };
+/** Image du site ; `credit` (photographe, source) vient de la médiathèque. */
+export type Image = { url: string; alt: string; credit?: string | null };
 
 export type MenuChild = { label: string; url: string; description?: string | null };
 

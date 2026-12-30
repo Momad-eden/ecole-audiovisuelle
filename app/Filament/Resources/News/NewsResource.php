@@ -6,6 +6,7 @@ use App\Filament\Resources\News\Pages\CreateNews;
 use App\Filament\Resources\News\Pages\EditNews;
 use App\Filament\Resources\News\Pages\ListNews;
 use App\Filament\Support\FrenchLabels;
+use App\Filament\Support\MediaPicker;
 use App\Filament\Support\RichText\TypographyPlugin;
 use App\Filament\Support\TranslationTab;
 use App\Models\News;
@@ -56,7 +57,7 @@ class NewsResource extends Resource
                         TypographyPlugin::editor('content', 'Article', images: true)->required()
                             ->fileAttachmentsDisk('public')->fileAttachmentsDirectory('news/attachments')
                             ->columnSpanFull(),
-                        FileUpload::make('image')->label('Image de couverture')->image()->disk('public')->directory('news')->imageEditor()->maxSize(8192),
+                        MediaPicker::attach(FileUpload::make('image')->label('Image de couverture')->image()->disk('public')->directory('news')->imageEditor()->maxSize(8192)),
                         Section::make('Publication')->schema([
                             Toggle::make('is_published')->label('Publiée sur le site')->default(false),
                             DateTimePicker::make('published_at')->label('Date de publication')->seconds(false)->default(now())
