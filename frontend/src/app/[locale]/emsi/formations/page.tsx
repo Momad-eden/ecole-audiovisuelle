@@ -71,7 +71,7 @@ export default async function ProgramsPage({ params }: Props) {
       {school.length > 0 && (
         <Section>
           <SectionTitle eyebrow={t.eyebrow} title={t.ourPrograms} />
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-5 md:grid-cols-2${school.length > 2 ? " lg:grid-cols-3" : ""}`}>
             {school.map((program) => <ProgramCard key={program.id} program={program} locale={locale} />)}
           </div>
         </Section>
@@ -80,7 +80,7 @@ export default async function ProgramsPage({ params }: Props) {
       {professional.length > 0 && (
         <Section>
           <SectionTitle eyebrow={blocks.professionalSpace} title={t.professionalTitle} text={t.professionalText} />
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-5 md:grid-cols-2${professional.length > 2 ? " lg:grid-cols-3" : ""}`}>
             {professional.map((program) => <ProgramCard key={program.id} program={program} locale={locale} />)}
           </div>
         </Section>

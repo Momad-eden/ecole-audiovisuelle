@@ -30,9 +30,13 @@ export function CampusProgramsBlock({ data, id, locale }: { data: CampusPrograms
         </header>
 
         {items.length === 0 ? (
-          <p className="max-w-2xl rounded-3xl border border-line bg-night-2 p-8 text-lg text-ink-muted">
-            {t.noPrograms}
-          </p>
+          <div className="max-w-2xl rounded-3xl border border-line bg-night-2 p-8">
+            <p className="text-lg text-ink-muted">{t.noPrograms}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonLink href="/emsi/formations">{t.allPrograms}</ButtonLink>
+              <ButtonLink href="/contact" variant="secondary">{common.contactUs}</ButtonLink>
+            </div>
+          </div>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((program) => (

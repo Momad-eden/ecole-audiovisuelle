@@ -17,6 +17,7 @@ class Student extends Model
 
     protected $attributes = ['place_id' => null];
 
+    /** `photo` : chemin sur le disque privé (`local`), jamais sur le disque public (données personnelles). */
     protected $fillable = [
         'place_id', 'student_number', 'first_name', 'last_name', 'gender', 'birth_date', 'birth_place',
         'nationality', 'phone', 'email', 'address', 'photo', 'notes',

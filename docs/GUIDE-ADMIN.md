@@ -216,6 +216,10 @@ Sélectionnez le texte, puis choisissez. Les polices, tailles et couleurs sont v
 
 ---
 
+## Pages à relire avant l'ouverture
+
+Les pages Mission et impact, Presse, Partenaires, Nous soutenir, Programmation, Les espaces, Centre culturel, L'école et les deux campus ont un **brouillon** préparé à partir du dossier de projet : leurs textes « À compléter » y sont remplacés. Ouvrez chaque page dans **Pages du site**, cliquez « Aperçu », corrigez si besoin, puis **Publier**. Tant qu'ils ne sont pas publiés, le site garde l'ancienne version.
+
 ## La médiathèque (toutes les images, vidéos, sons et documents)
 
 **Site › Médiathèque** rassemble tous les fichiers du site. Chaque image envoyée depuis une page, une actualité ou une fiche y est ajoutée automatiquement.
