@@ -3480,16 +3480,16 @@
         },
         {
             "name": "mallardduck/blade-lucide-icons",
-            "version": "2.0.60",
+            "version": "2.0.69",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mallardduck/blade-lucide-icons.git",
-                "reference": "583d5746a6c52b3c157bcf9d44cf6906466bcdef"
+                "reference": "e93175045fd15b952575b76c6dc69dfb636082c9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/583d5746a6c52b3c157bcf9d44cf6906466bcdef",
-                "reference": "583d5746a6c52b3c157bcf9d44cf6906466bcdef",
+                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/e93175045fd15b952575b76c6dc69dfb636082c9",
+                "reference": "e93175045fd15b952575b76c6dc69dfb636082c9",
                 "shasum": ""
             },
             "require": {
@@ -3534,9 +3534,9 @@
             ],
             "support": {
                 "issues": "https://github.com/mallardduck/blade-lucide-icons/issues",
-                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/2.0.60"
+                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/2.0.69"
             },
-            "time": "2026-12-08T09:39:31+00:00"
+            "time": "2026-12-24T04:44:23+00:00"
         },
         {
             "name": "monolog/monolog",
