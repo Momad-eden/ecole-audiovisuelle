@@ -59,12 +59,43 @@ class ApplicationDecision extends Notification implements ShouldQueue
         return in_array($status, self::STATUSES, true);
     }
 
+    /** E-mail si le candidat en a donné un ; WhatsApp si la passerelle de l'école est branchée et qu'un numéro est connu. */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return array_values(array_filter([
+            filled($notifiable->routeNotificationFor('mail', $this)) ? 'mail' : null,
+            filled($notifiable->routeNotificationFor('whatsapp', $this)) ? 'whatsapp' : null,
+        ]));
     }
 
     public function toMail(object $notifiable): MailMessage
+    {
+        $message = $this->message();
+
+        return (new MailMessage)
+            ->subject($message['subject'])
+            ->greeting($message['greeting'])
+            ->lines($message['lines'])
+            ->when($message['contact'], fn (MailMessage $m) => $m->line($message['contact']))
+            ->salutation($message['signature']);
+    }
+
+    /** Même message qu'à l'e-mail, en texte simple (WhatsApp met en gras ce qui est entre astérisques). */
+    public function toWhatsApp(object $notifiable): string
+    {
+        $message = $this->message();
+
+        return implode("\n\n", array_filter([
+            $message['greeting'],
+            ...$message['lines'],
+            "*{$message['subject']}*",
+            $message['contact'],
+            $message['signature'],
+        ]));
+    }
+
+    /** @return array{subject: string, greeting: string, lines: array<int, string>, contact: ?string, signature: string} */
+    private function message(): array
     {
         $application = $this->application->loadMissing(['offering.cohort.program', 'offering.track']);
         $settings = Setting::current();
@@ -76,17 +107,18 @@ class ApplicationDecision extends Notification implements ShouldQueue
             '{prenom}' => $application->first_name,
             '{formation}' => $application->offering?->cohort?->program?->title ?? '',
             '{reference}' => $application->reference,
-            '{date}' => $application->interview_at?->format($english ? 'd/m/Y \a\t H:i' : 'd/m/Y à H:i') ?? '',
+            '{date}' => $application->interview_at?->format($english ? 'd/m/Y \\a\\t H:i' : 'd/m/Y à H:i') ?? '',
             '{lieu}' => $application->interview_location ?: ($english ? 'at the school' : 'à l\'école'),
         ]);
 
         $label = $english ? 'Application' : 'Candidature';
 
-        return (new MailMessage)
-            ->subject("{$label} {$application->reference} : ".self::SUBJECTS[$key][$english ? 'en' : 'fr'])
-            ->greeting(($english ? 'Hello ' : 'Bonjour ').$application->first_name.',')
-            ->lines(array_values(array_filter(array_map('trim', explode("\n", $text)))))
-            ->when($settings->phone, fn (MailMessage $m) => $m->line(($english ? 'Any question? Call us on ' : 'Une question ? Appelez-nous au ').$settings->phone.'.'))
-            ->salutation(($english ? 'The ' : 'L\'équipe de ').$settings->school_name.($english ? ' team' : ''));
+        return [
+            'subject' => "{$label} {$application->reference} : ".self::SUBJECTS[$key][$english ? 'en' : 'fr'],
+            'greeting' => ($english ? 'Hello ' : 'Bonjour ').$application->first_name.',',
+            'lines' => array_values(array_filter(array_map('trim', explode("\n", $text)))),
+            'contact' => $settings->phone ? ($english ? 'Any question? Call us on ' : 'Une question ? Appelez-nous au ').$settings->phone.'.' : null,
+            'signature' => ($english ? 'The ' : 'L\'équipe de ').$settings->school_name.($english ? ' team' : ''),
+        ];
     }
 }

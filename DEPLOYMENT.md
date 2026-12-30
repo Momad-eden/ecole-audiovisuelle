@@ -87,6 +87,11 @@ LOG_DAILY_DAYS=14
 # (au plus un par heure et par problème ; vide = aucune alerte)
 ALERT_EMAIL=technique@emsi.sn
 
+# WhatsApp (passerelle WAHA, partie 9 bis) : décisions envoyées aussi sur WhatsApp ; vide = e-mails seulement
+WAHA_URL=http://127.0.0.1:3010
+WAHA_API_KEY=               # la clé donnée au conteneur WAHA (openssl rand -hex 32)
+WAHA_SESSION=default
+
 MAIL_MAILER=smtp            # accusés de réception, alertes candidatures et demandes Impact Live
 MAIL_HOST=smtp-relay.brevo.com
 MAIL_PORT=587
@@ -270,6 +275,27 @@ Chez le bureau d'enregistrement du domaine, en plus de `A emsi.sn → IP du serv
 - **SPF** (TXT sur `emsi.sn`) : une seule ligne qui autorise les deux services, par ex. `v=spf1 include:_spf.google.com include:spf.brevo.com ~all`.
 - **DKIM** : les enregistrements fournis par Brevo et par le fournisseur de boîtes mail.
 - **DMARC** (TXT sur `_dmarc.emsi.sn`) : `v=DMARC1; p=none; rua=mailto:contact@emsi.sn`, à durcir en `p=quarantine` après quelques semaines.
+
+## 9 bis. WhatsApp (passerelle WAHA)
+
+Les candidats reçoivent leurs décisions (entretien, acceptation, liste d'attente, refus) par e-mail **et sur WhatsApp**. WhatsApp passe par **WAHA**, installé sur le serveur et relié au téléphone de l'école par un QR code, comme WhatsApp Web. Ce n'est pas l'API officielle de Meta : WhatsApp peut bloquer un numéro qui envoie beaucoup de messages automatiques. Prenez donc **un numéro réservé à l'école** (une puce dédiée), jamais un numéro personnel. Sans WAHA, tout fonctionne et seuls les e-mails partent.
+
+```bash
+sudo apt install -y docker.io
+openssl rand -hex 32        # clé à recopier dans WAHA_API_KEY du .env
+sudo docker run -d --name waha --restart unless-stopped \
+  -p 127.0.0.1:3010:3000 --memory 1g --cpus 1 \
+  -e WAHA_API_KEY=la_cle_ci_dessus -e WHATSAPP_DEFAULT_ENGINE=GOWS \
+  -e WAHA_DASHBOARD_ENABLED=false -e WHATSAPP_SWAGGER_ENABLED=false -e WAHA_LOG_LEVEL=warn \
+  -v waha-sessions:/app/.sessions \
+  devlikeapro/waha:gows-2026.11.1
+php artisan config:cache    # après avoir mis WAHA_URL et WAHA_API_KEY dans .env
+```
+
+- WAHA n'écoute que sur `127.0.0.1` : il n'est jamais joignable depuis Internet (rien à ouvrir dans le pare-feu, rien à ajouter dans Nginx).
+- Relier le numéro : le directeur ouvre **Administration › WhatsApp** dans l'admin, clique « Relier un numéro » et scanne le QR code avec le téléphone de l'école (WhatsApp › Appareils connectés). Le bouton « Envoyer un message d'essai » vérifie l'envoi.
+- La liaison est gardée dans le volume `waha-sessions` (redémarrages compris). Mise à jour : `sudo docker pull` de la nouvelle version, puis `docker rm -f waha` et la même commande `docker run` (le volume garde la liaison).
+- Un envoi en échec est réessayé par la file d'attente puis signalé à `ALERT_EMAIL` ; il n'annule jamais la décision ni l'e-mail.
 
 ## 10. Sauvegardes (quotidiennes)
 

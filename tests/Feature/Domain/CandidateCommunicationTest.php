@@ -91,7 +91,7 @@ class CandidateCommunicationTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'directeur']));
 
         Livewire::test(SiteSettings::class)
-            ->assertSee('E-mails aux candidats')
+            ->assertSee('Messages aux candidats')
             ->assertSee('Protection des données')
             ->fillForm(['candidate_mails.accepted' => 'Bienvenue {prenom} !', 'retention_months' => 6])
             ->call('save')
@@ -102,7 +102,7 @@ class CandidateCommunicationTest extends TestCase
         $this->assertSame(6, $settings->retention_months);
 
         $this->actingAs(User::factory()->create(['role' => 'communication']));
-        Livewire::test(SiteSettings::class)->assertSee('E-mails aux candidats')->assertDontSee('Protection des données');
+        Livewire::test(SiteSettings::class)->assertSee('Messages aux candidats')->assertDontSee('Protection des données');
     }
 
     public function test_settings_migration_rolls_back_cleanly(): void

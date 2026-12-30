@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Application;
 use App\Models\Enrollment;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\ApplicationDecision;
@@ -58,14 +59,24 @@ class ApplicationWorkflow
     /** Le candidat reçoit un e-mail à chaque décision (textes modifiables dans Réglages du site). */
     private function informCandidate(Application $application, ApplicationStatus $status): void
     {
-        if (! $application->email || ! ApplicationDecision::concerns($status)) {
+        if (! ApplicationDecision::concerns($status)) {
+            return;
+        }
+
+        // WhatsApp : le numéro WhatsApp du candidat, sinon son téléphone, si l'école l'a activé et que la passerelle est branchée.
+        $whatsapp = Setting::current()->whatsapp_notifications && app(Waha::class)->isConfigured()
+            ? collect([$application->whatsapp, $application->phone])->first(fn (?string $number) => Waha::chatId($number) !== null)
+            : null;
+        if (! $application->email && ! $whatsapp) {
             return;
         }
 
         try {
-            Notification::route('mail', $application->email)->notify(new ApplicationDecision($application, $status));
+            Notification::route('mail', $application->email)
+                ->route('whatsapp', $whatsapp)
+                ->notify(new ApplicationDecision($application, $status));
         } catch (Throwable $e) {
-            report($e); // un e-mail en échec ne doit pas annuler la décision
+            report($e); // un message en échec ne doit pas annuler la décision
         }
     }
 

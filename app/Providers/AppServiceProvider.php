@@ -15,6 +15,7 @@ use App\Models\Room;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Track;
+use App\Notifications\Channels\WhatsAppChannel;
 use App\Services\FrontendRevalidator;
 use App\Services\Translation\DeepLTranslator;
 use App\Services\Translation\NullTranslator;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -49,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Canal « whatsapp » des notifications : passerelle WAHA de l'école.
+        Notification::extend('whatsapp', fn ($app) => $app->make(WhatsAppChannel::class));
+
         // Mots de passe de l'équipe : 10 caractères, lettres et chiffres ; en production, refus des mots de passe ayant fuité.
         Password::defaults(fn () => app()->isProduction()
             ? Password::min(10)->letters()->numbers()->uncompromised()

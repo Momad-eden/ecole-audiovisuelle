@@ -37,6 +37,7 @@ class Setting extends Model
         'translation_glossary',
         'candidate_mails',
         'retention_months',
+        'whatsapp_notifications',
     ];
 
     /** Noms à ne jamais traduire et termes imposés (spec R2 §3.2) ; même liste que la migration. */
@@ -57,7 +58,7 @@ class Setting extends Model
     /** site_version : repère posé par les commandes de mise à niveau (emsi:site-v4 → 4), jamais par le formulaire. */
     protected $casts = [
         'site_version' => 'integer', 'auto_translate' => 'boolean', 'translation_glossary' => 'array',
-        'candidate_mails' => 'array', 'retention_months' => 'integer',
+        'candidate_mails' => 'array', 'retention_months' => 'integer', 'whatsapp_notifications' => 'boolean',
         'phone' => PhoneNumber::class, 'whatsapp' => PhoneNumber::class,
     ];
 
