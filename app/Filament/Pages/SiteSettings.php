@@ -102,21 +102,21 @@ class SiteSettings extends Page
             Section::make('Protection des données')->columns(1)->collapsed()
                 ->visible(fn () => auth()->user()?->hasRole(UserRole::DIRECTEUR) ?? false)
                 ->schema([
-                        TextInput::make('retention_months')->label('Durée de conservation des pièces justificatives (en mois)')
-                            ->helperText('Les pièces des candidatures refusées, retirées ou supprimées sont effacées automatiquement après ce délai (sans activité sur le dossier). 0 : jamais.')
-                            ->numeric()->integer()->minValue(0)->maxValue(120)->required(),
-                    ]),
+                    TextInput::make('retention_months')->label('Durée de conservation des pièces justificatives (en mois)')
+                        ->helperText('Les pièces des candidatures refusées, retirées ou supprimées sont effacées automatiquement après ce délai (sans activité sur le dossier). 0 : jamais.')
+                        ->numeric()->integer()->minValue(0)->maxValue(120)->required(),
+                ]),
             Section::make('Traduction anglaise')->columns(1)->schema([
-                    TextEntry::make('translation_quota')->hiddenLabel()->state(fn () => $this->quotaLine()),
-                    Toggle::make('auto_translate')->label('Traduction automatique activée')
-                        ->helperText('À chaque publication, les textes sont traduits en anglais ; vous pouvez ensuite les relire et les corriger.'),
-                    Repeater::make('translation_glossary')->label('Lexique de traduction')
-                        ->helperText('Termes toujours traduits de la même façon. Pour un nom à ne jamais traduire, écrivez-le deux fois à l\'identique.')
-                        ->columns(2)->defaultItems(0)->addActionLabel('Ajouter un terme')
-                        ->schema([
-                            TextInput::make('fr')->label('Terme français')->required()->maxLength(200),
-                            TextInput::make('en')->label('Traduction anglaise')->required()->maxLength(200),
-                        ]),
+                TextEntry::make('translation_quota')->hiddenLabel()->state(fn () => $this->quotaLine()),
+                Toggle::make('auto_translate')->label('Traduction automatique activée')
+                    ->helperText('À chaque publication, les textes sont traduits en anglais ; vous pouvez ensuite les relire et les corriger.'),
+                Repeater::make('translation_glossary')->label('Lexique de traduction')
+                    ->helperText('Termes toujours traduits de la même façon. Pour un nom à ne jamais traduire, écrivez-le deux fois à l\'identique.')
+                    ->columns(2)->defaultItems(0)->addActionLabel('Ajouter un terme')
+                    ->schema([
+                        TextInput::make('fr')->label('Terme français')->required()->maxLength(200),
+                        TextInput::make('en')->label('Traduction anglaise')->required()->maxLength(200),
+                    ]),
             ]),
             Section::make('Anglais')->columns(1)->collapsible()
                 ->description('Textes de cette page affichés sur le site anglais.')
