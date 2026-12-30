@@ -17,12 +17,15 @@ use App\Models\Setting;
 use App\Models\Track;
 use App\Notifications\Channels\WhatsAppChannel;
 use App\Services\FrontendRevalidator;
+use App\Services\MediaLibrary;
 use App\Services\Translation\DeepLTranslator;
 use App\Services\Translation\NullTranslator;
 use App\Services\Translation\Translator;
 use App\Support\FrontendRequest;
 use App\Support\Phone;
 use App\Support\SafeUpload;
+use Filament\Forms\Components\BaseFileUpload;
+use Filament\Forms\Components\FileUpload;
 use Filament\Resources\Events\RecordSaved;
 use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
@@ -37,6 +40,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class AppServiceProvider extends ServiceProvider
@@ -51,6 +55,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Médiathèque : tout fichier envoyé sur le disque public depuis l'admin y est inscrit.
+        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->saveUploadedFileUsing(
+            function (BaseFileUpload $component, TemporaryUploadedFile $file): ?string {
+                $path = $component->saveUploadedFile($file);
+                if ($path && $component->getDiskName() === 'public') {
+                    app(MediaLibrary::class)->register($path, $file->getClientOriginalName());
+                }
+
+                return $path;
+            },
+        ));
+
         // Canal « whatsapp » des notifications : passerelle WAHA de l'école.
         Notification::extend('whatsapp', fn ($app) => $app->make(WhatsAppChannel::class));
 

@@ -18,3 +18,13 @@ export function MediaImage({ image, sizes, className, priority, fallbackAlt = ""
     />
   );
 }
+
+/** Crédit de la photo (médiathèque), posé discrètement dans un coin de son cadre (le cadre doit être `relative`). */
+export function ImageCredit({ image, className }: { image: ImageData | null | undefined; className?: string }) {
+  if (!image?.credit) return null;
+  return (
+    <small className={cn("pointer-events-none absolute right-3 bottom-3 z-10 max-w-[80%] truncate rounded-full bg-black/70 px-2.5 py-0.5 text-[0.7rem] leading-5 text-white", className)}>
+      {image.credit}
+    </small>
+  );
+}

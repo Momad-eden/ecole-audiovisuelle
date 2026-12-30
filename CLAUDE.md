@@ -63,7 +63,7 @@ Impact Live : lieux (`places`), services à prix « à partir de », matériel �
 
 Trois domaines : chaque page porte un domaine (`domain` : `general`, `maison`, `emsi`, `studio` ; déduit de l'adresse dans l'admin, modifiable) et un parent ; les menus ont des sous-menus (`menu_items.parent_id`) ; formations et sessions ont une **disponibilité par campus** (table `place_program`, « Disponible à » / « Campus »). Blocs ajoutés : `domains` (Nos trois lieux), `campus_programs` (formations de ce campus), documents à télécharger, `support_form` (Nous soutenir, messages de type soutien/partenariat).
 
-Domaine : filières → programmes (école / professionnels) → sessions → offres ; candidatures (`ApplicationWorkflow`) → étudiants → inscriptions ; caisse inaltérable (`CashRegister` : contre-écritures, clôtures). Univers (table `rooms`) → filières ; réalisations (`artworks`) et expositions. Contenu : pages à blocs (brouillon → publication → révisions), actualités, FAQ, menus, redirections.
+Domaine : filières → programmes (école / professionnels) → sessions → offres ; candidatures (`ApplicationWorkflow`) → étudiants → inscriptions ; caisse inaltérable (`CashRegister` : contre-écritures, clôtures). Univers (table `rooms`) → filières ; réalisations (`artworks`) et expositions. Contenu : pages à blocs (brouillon → publication → révisions), actualités, FAQ, menus, redirections ; médiathèque centrale (`media_assets`, `MediaLibrary` : chaque fichier du disque public inscrit à l'envoi, description et crédit repris par `Media::image`, suppression refusée tant qu'un contenu l'utilise, `MediaPicker` « Choisir dans la médiathèque » sur les champs d'image).
 
 ## 4. Méthode de travail
 
@@ -108,6 +108,7 @@ php artisan emsi:site-v3         # page L'École à deux campus, chiffres clés 
 php artisan emsi:site-v4 [--home] [--force]  # site des trois domaines : adresses, menus, pied de page, pages à compléter ; --home remplace l'accueil. Premier passage noté (settings.site_version = 4) : relancée, elle ne refait que les liens et la page EMSI ; --force reprend tout
 php artisan emsi:domains-showcase  # pages d'essai des nouveaux blocs pour Playwright (--remove pour les retirer ; créées et supprimées par les tests)
 php artisan emsi:accueil-brouillon [--force]  # nouvelle page d'accueil (film, vitrine, soutien…) écrite en BROUILLON seulement ; refuse d'écraser un brouillon en cours sans --force
+php artisan emsi:mediatheque     # inscrit dans la médiathèque les fichiers déjà présents sur le disque public (relançable ; aussi chaque nuit et dans emsi:mise-a-niveau)
 php artisan emsi:translate [--model=] [--dry-run] [--force]  # traduction anglaise de lancement (DeepL gratuit) : décompte des caractères et du quota, puis mise en file ; ce qui dépasse le quota reprend tout seul au renouvellement
 ./vendor/bin/pint
 
@@ -144,6 +145,7 @@ npm run lint && npm run build
   - Audit : A2 (ligne de lumière pendant la navigation via `useLinkStatus` ; pas de `loading.tsx`, qui faisait répondre 200 aux pages inconnues), P5 (Inter retirée, texte en Archivo), Q1 (restes Vite retirés, `emsi:mise-a-niveau`), Q2 (`ApiContractTest`). P2 écarté : l'API `site`, relue par chaque page, dépend de presque tous les contenus. **Reste F3** (médiathèque centrale, 4 à 6 jours), à décider à part.
   - Suites : 435 tests Laravel (SQLite et MySQL), 84 tests unitaires, 138 parcours Playwright sur base de démonstration (14 ignorés selon l'écran).
 - **WhatsApp par WAHA (branche `feat/whatsapp-waha`, 30/12/2026)** : chaque décision envoyée au candidat par e-mail part aussi sur WhatsApp (même texte, numéro WhatsApp sinon téléphone) par la passerelle WAHA du serveur (`App\Services\Waha`, canal `whatsapp`, `WAHA_URL`/`WAHA_API_KEY`/`WAHA_SESSION`) ; réglage « Envoyer aussi ces messages sur WhatsApp » et page Administration › WhatsApp (QR code, essai, délier) pour le directeur ; installation : `DEPLOYMENT.md` § 9 bis. Sans WAHA, e-mails seulement. Suites : 444 tests Laravel (SQLite et MySQL).
+- **Médiathèque centrale (F3, branche `feat/mediatheque`, 30/12/2026)** : dernier point de l'audit. PR #15 (étapes 1 et 2, campus de Dakar, WhatsApp) fusionnée le 30/12/2026.
 - **Prochaine étape — mise en ligne** : l'EMSI réserve `emsi.sn` (bureau d'enregistrement accrédité NIC Sénégal) et commande un OVHcloud VPS-2 (Ubuntu 24.04). Ensuite installation selon `DEPLOYMENT.md`, en **transférant la base et `storage/app` locales** (le contenu y est déjà saisi, déjà mis à niveau), pas en repartant d'un `db:seed` ; sur un `db:seed`, lancer `migrate` puis `emsi:site-v4 --home`.
 - **Attendu de l'école** : photos, tarifs du studio, matériel à louer, dates de rentrée, coordonnées des quatre lieux, mentions légales, comptes de l'équipe, boîtes mail.
 - **Documents** : présentation du site à Boubacar Tall et guide de mise en ligne (domaine, serveur, e-mails, budget), publiés comme pages privées claude.ai ; guide de l'équipe `docs/GUIDE-ADMIN.md`.

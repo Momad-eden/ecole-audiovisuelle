@@ -216,6 +216,15 @@ Sélectionnez le texte, puis choisissez. Les polices, tailles et couleurs sont v
 
 ---
 
+## La médiathèque (toutes les images, vidéos, sons et documents)
+
+**Site › Médiathèque** rassemble tous les fichiers du site. Chaque image envoyée depuis une page, une actualité ou une fiche y est ajoutée automatiquement.
+
+- **Ajouter des fichiers** : bouton en haut de la médiathèque ; vous pouvez en envoyer plusieurs à la fois et leur donner le même crédit (« Photo : Awa Ndiaye »).
+- **Décrire une image** : ouvrez-la, écrivez sa description (ce qu'elle montre, pour les personnes malvoyantes) et son crédit. La description sert partout où l'image n'a pas sa propre description ; le crédit s'affiche discrètement dans un coin de la photo sur le site. Le filtre « Sans description » montre les images à décrire.
+- **Réutiliser une image** : dans une page ou une actualité, à côté d'un champ d'image, cliquez sur **Choisir dans la médiathèque**, cherchez par nom, description ou crédit, puis « Utiliser cette image ». Inutile d'envoyer de nouveau la même photo.
+- **Supprimer** : possible seulement si le fichier n'est utilisé nulle part. La fiche indique « Utilisé dans » (pages, anciennes versions de pages, actualités…) ; retirez d'abord l'image de ces endroits.
+
 ## Autres tâches courantes
 
 - **Répondre aux messages du site** : Site › Messages reçus › Lire › « Marquer comme traité ».

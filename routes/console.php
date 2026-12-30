@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 // Supervision : tâches de fond en échec ou file d'attente arrêtée → e-mail à la personne d'astreinte (ALERT_EMAIL).
 Schedule::command('emsi:health')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('emsi:purge-candidatures')->dailyAt('03:00')->withoutOverlapping();
+// Médiathèque : les fichiers écrits hors de l'admin (commandes, imports) y sont inscrits chaque nuit.
+Schedule::command('emsi:mediatheque')->dailyAt('03:30')->withoutOverlapping();

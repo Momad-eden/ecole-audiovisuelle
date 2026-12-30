@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LocaleLink } from "@/components/i18n/LocaleLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { MediaImage } from "@/components/ui/MediaImage";
+import { ImageCredit, MediaImage } from "@/components/ui/MediaImage";
 import { RichText } from "@/components/ui/RichText";
 import { ShareButtons } from "@/components/ui/ShareButtons";
 import { api } from "@/lib/api";
@@ -42,6 +42,7 @@ export default async function NewsItemPage({ params }: Props) {
       {news.image && (
         <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-3xl border border-line">
           <MediaImage image={news.image} sizes="(min-width: 768px) 768px, 100vw" priority />
+          <ImageCredit image={news.image} />
         </div>
       )}
       <RichText html={news.content} locale={locale} className="mt-10 text-lg" />

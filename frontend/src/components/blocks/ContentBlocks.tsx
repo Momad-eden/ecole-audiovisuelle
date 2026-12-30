@@ -2,7 +2,7 @@ import { LocaleLink } from "@/components/i18n/LocaleLink";
 import { Emphasis } from "@/components/ui/Emphasis";
 import { ArrowRight, Award, AudioLines, Briefcase, Calendar, Clapperboard, GraduationCap, Lightbulb, MapPin, Palette, Plus, Sparkles, Users, Video } from "lucide-react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { MediaImage } from "@/components/ui/MediaImage";
+import { ImageCredit, MediaImage } from "@/components/ui/MediaImage";
 import { RichText } from "@/components/ui/RichText";
 import { Section, SectionTitle } from "@/components/ui/Section";
 import { VideoEmbed } from "@/components/ui/VideoEmbed";
@@ -36,6 +36,7 @@ export function TextImageBlock({ data, locale }: BlockProps<TextImageData>) {
         </Reveal>
         <Reveal delay={120} className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line">
           <MediaImage image={data.image} sizes="(min-width: 1024px) 50vw, 100vw" />
+          <ImageCredit image={data.image} />
         </Reveal>
       </div>
     </Section>
@@ -55,6 +56,7 @@ export function GalleryBlock({ data, locale }: BlockProps<GalleryData>) {
               <a href={item.image!.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-square overflow-hidden rounded-2xl border border-line">
                 <MediaImage image={item.image} sizes="(min-width: 1024px) 33vw, 50vw" className="transition duration-700 hover:scale-105" />
                 <span className="sr-only">{t.enlargeImage}</span>
+                <ImageCredit image={item.image} />
               </a>
               {item.caption && <figcaption className="cartel mt-2">{item.caption}</figcaption>}
             </figure>
