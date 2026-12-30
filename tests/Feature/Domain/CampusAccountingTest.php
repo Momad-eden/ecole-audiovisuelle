@@ -8,6 +8,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\CashTransactions\CashTransactionResource;
 use App\Filament\Resources\Students\StudentResource;
 use App\Filament\Widgets\CashOverview;
+use App\Filament\Widgets\SchoolOverview;
 use App\Models\Application;
 use App\Models\CashTransaction;
 use App\Models\Enrollment;
@@ -167,5 +168,20 @@ class CampusAccountingTest extends TestCase
         Livewire::test(CashOverview::class)->assertSee('Caisse Dakar')->assertDontSee('Caisse Saint-Louis');
         $this->actingAs($director);
         $this->actingAs($director)->get(route('admin.cash.receipt', $expense))->assertOk()->assertSee('EMSI Saint-Louis')->assertSee($expense->number);
+    }
+
+    public function test_campus_staff_see_their_own_figures_and_cannot_restore_another_campus_file(): void
+    {
+        Application::factory()->count(2)->create(['place_id' => $this->dakar->id]);
+        $elsewhere = Application::factory()->create(['place_id' => $this->saintLouis->id]);
+        $elsewhere->delete();
+
+        $dakarManager = $this->user('directeur', $this->dakar); // directeur rattaché au campus de Dakar
+        $this->actingAs($dakarManager);
+        $stats = (fn () => $this->getStats())->call(new SchoolOverview);
+        $this->assertSame(2, $stats[0]->getValue()); // candidatures à traiter : seulement celles de Dakar
+
+        $this->assertFalse($dakarManager->can('restore', $elsewhere));
+        $this->assertTrue($this->user('directeur')->can('restore', $elsewhere));
     }
 }

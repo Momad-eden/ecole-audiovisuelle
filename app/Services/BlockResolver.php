@@ -110,6 +110,7 @@ class BlockResolver
             'contact' => [...$data, 'settings' => $this->contactSettings()],
             'domains' => [...$data, 'panels' => $this->domainPanels($data['panels'] ?? [])],
             'campus_programs' => [...$data, ...$this->campusPrograms($data['campus_id'] ?? null)],
+            'campus_spotlight' => [...$data, ...$this->campusSpotlight($data)],
             'downloads' => [...$data, 'files' => $this->downloads($data['files'] ?? [])],
             default => $data,
         };
@@ -141,6 +142,22 @@ class BlockResolver
             return [...(new PlaceResource($place))->resolve(),
                 'pageUrl' => $byBlock[$place->id] ?? ($slugs->has($citySlug) ? '/'.$citySlug : null)];
         })->all();
+    }
+
+    /** Campus à la une : la fiche du lieu (avec l'adresse de sa page) et, au choix, ses formations ouvertes. */
+    private function campusSpotlight(array $data): array
+    {
+        $campus = collect($this->campusCards())->firstWhere('id', (int) ($data['campus_id'] ?? 0));
+        if (! $campus) {
+            return ['campus' => null, 'programs' => []];
+        }
+
+        $programs = ($data['show_programs'] ?? true)
+            ? collect($this->campusPrograms($campus['id'])['items'])
+                ->map(fn (array $program) => ['title' => $program['title'], 'slug' => $program['slug']])->take(8)->values()->all()
+            : [];
+
+        return ['campus' => $campus, 'programs' => $programs];
     }
 
     /** Morceaux à écouter (bloc Audio, héros Studio) : fichier remplacé par son URL publique. */

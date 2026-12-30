@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/locales";
-import type { ArtworkSummary, Image, NewsItem, Program, RoomSummary } from "@/lib/types";
+import type { ArtworkSummary, Image, NewsItem, Place, Program, RoomSummary } from "@/lib/types";
 
 /** Props communes des blocs : données saisies dans l'admin et langue de la page (textes fixes, dates, liens). */
 export type BlockProps<D> = { data: D; locale: Locale };
@@ -35,6 +35,16 @@ export type ContactData = { title?: string; text?: string; settings?: { phone?: 
 export type DomainPanel = { domain: string; color: string; eyebrow?: string | null; title: string; text?: string | null; image?: Image | null; url: string; label?: string | null };
 export type DomainsData = { intro?: string | null; panels?: DomainPanel[] };
 export type CampusProgram = { title: string; slug: string; summary?: string | null; cover: Image | null; nextStart: string | null; applyUrl: string };
+export type CampusSpotlightData = {
+  eyebrow?: string | null;
+  title?: string | null;
+  text?: string | null;
+  image?: Image | null;
+  facts?: { value: string; label: string }[];
+  campus: Place | null;
+  programs?: { title: string; slug: string }[];
+};
+
 export type CampusProgramsData = { title?: string | null; campus: { id: number; name: string; slug: string; city: string | null } | null; items?: CampusProgram[] };
 export type DownloadFile = { title: string; description?: string | null; url: string; size: number; extension: string };
 export type DownloadsData = { title?: string | null; files?: DownloadFile[] };

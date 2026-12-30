@@ -49,7 +49,7 @@ final class BlockTexts
         'services' => 'Services et tarifs', 'productions' => 'Productions du studio (écoute)',
         'agenda' => 'Agenda ou références', 'booking_form' => 'Formulaire de demande (devis, réservation)',
         'places' => 'Nos lieux (adresses)', 'campuses' => 'Nos campus (Dakar, Saint-Louis)',
-        'domains' => 'Nos trois lieux (triptyque)', 'campus_programs' => 'Formations de ce campus',
+        'domains' => 'Nos trois lieux (triptyque)', 'campus_programs' => 'Formations de ce campus', 'campus_spotlight' => 'Campus à la une',
         'downloads' => 'Documents à télécharger', 'support_form' => 'Nous soutenir (formulaire)',
         'showcase' => 'Vitrine photos et vidéos',
         'statement' => 'Manifeste (phrase, chiffres, bandeau de photos)',

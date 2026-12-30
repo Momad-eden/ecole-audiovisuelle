@@ -172,4 +172,16 @@ class CashRegisterTest extends TestCase
         $this->assertSame(-10000, $closing->opening_balance);
         $this->assertSame(-15000, $closing->closing_balance);
     }
+
+    public function test_operations_on_a_register_are_serialized_and_a_stale_screen_cannot_cancel_twice(): void
+    {
+        $expense = $this->expense(5_000);
+        $this->assertDatabaseHas('sequences', ['key' => 'cash-lock:central']);
+
+        $otherScreen = CashTransaction::find($expense->id); // même écriture ouverte dans un second onglet
+        $this->cash->cancel($expense, $this->gestionnaire, 'Doublon');
+
+        $this->expectException(BusinessRuleException::class);
+        $this->cash->cancel($otherScreen, $this->gestionnaire, 'Doublon');
+    }
 }

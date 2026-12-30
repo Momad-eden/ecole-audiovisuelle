@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Enums\UserRole;
 use App\Filament\Support\TranslationTab;
 use App\Models\Setting;
+use App\Notifications\ApplicationDecision;
 use App\Services\Translation\DeepLGlossary;
 use App\Services\Translation\TranslationQuota;
 use App\Services\Translation\Translator;
+use App\Services\Waha;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -82,6 +84,28 @@ class SiteSettings extends Page
                 TextInput::make('seo_title')->label('Titre du site dans Google')->maxLength(70),
                 Textarea::make('seo_description')->label('Description dans Google')->maxLength(160)->rows(2),
             ]),
+            Section::make('Messages aux candidats')->columns(1)->collapsed()
+                ->description('Envoyés automatiquement au candidat à chaque décision, par e-mail et sur WhatsApp. Laissez un texte vide pour garder le message proposé (grisé). Mots remplacés automatiquement : '.ApplicationDecision::PLACEHOLDERS.'.')
+                ->schema([
+                    Toggle::make('whatsapp_notifications')->label('Envoyer aussi ces messages sur WhatsApp')
+                        ->helperText(fn () => app(Waha::class)->isConfigured()
+                            ? 'Au numéro WhatsApp du candidat, sinon à son téléphone, depuis le numéro relié dans Administration › WhatsApp.'
+                            : 'WhatsApp n\'est pas encore installé sur le serveur : seuls les e-mails partent pour l\'instant.'),
+                    ...array_map(
+                        fn (string $status) => Textarea::make("candidate_mails.{$status}")
+                            ->label(ucfirst(ApplicationDecision::SUBJECTS[$status]['fr']))
+                            ->placeholder(ApplicationDecision::DEFAULTS[$status]['fr'])
+                            ->rows(4)->maxLength(2000),
+                        array_keys(ApplicationDecision::DEFAULTS),
+                    ),
+                ]),
+            Section::make('Protection des données')->columns(1)->collapsed()
+                ->visible(fn () => auth()->user()?->hasRole(UserRole::DIRECTEUR) ?? false)
+                ->schema([
+                    TextInput::make('retention_months')->label('Durée de conservation des pièces justificatives (en mois)')
+                        ->helperText('Les pièces des candidatures refusées, retirées ou supprimées sont effacées automatiquement après ce délai (sans activité sur le dossier). 0 : jamais.')
+                        ->numeric()->integer()->minValue(0)->maxValue(120)->required(),
+                ]),
             Section::make('Traduction anglaise')->columns(1)->schema([
                 TextEntry::make('translation_quota')->hiddenLabel()->state(fn () => $this->quotaLine()),
                 Toggle::make('auto_translate')->label('Traduction automatique activée')

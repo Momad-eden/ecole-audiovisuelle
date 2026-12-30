@@ -50,6 +50,10 @@ jobs:
         if: matrix.database == 'sqlite'
         run: ./vendor/bin/pint --test
 
+      - name: Security advisories (Composer)
+        if: matrix.database == 'sqlite'
+        run: composer audit
+
       - name: Tests (SQLite)
         if: matrix.database == 'sqlite'
         run: php artisan test
@@ -72,18 +76,78 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Security advisories (npm, production dependencies)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm test
 
-  assets:
-    name: Front assets
+  e2e:
+    name: Parcours e2e (base de démonstration)
     runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/e2e.sqlite
+      APP_URL: http://localhost:8000
+      FRONTEND_URL: http://localhost:3000
+      FRONTEND_REVALIDATE_SECRET: ci-secret
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      API_URL: http://127.0.0.1:8000
+      MEDIA_URL: http://localhost:8000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      REVALIDATE_SECRET: ci-secret
+      E2E_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, intl, gd, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Demo database (seed + site des trois domaines)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate --seed --force
+          php artisan emsi:site-v4 --home --no-interaction
+          php artisan storage:link
+
+      - name: Start Laravel API
+        run: php artisan serve --port=8000 > storage/logs/serve.log 2>&1 &
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - run: npm run build
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build and start the site
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          npx next start --port 3000 > ../storage/logs/next.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000 > /dev/null && break; sleep 2; done
+
+      - name: Playwright (bureau et téléphone)
+        working-directory: frontend
+        run: npm run e2e
+
+      - name: Keep reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            frontend/test-results
+            frontend/playwright-report
+            storage/logs
+          retention-days: 7

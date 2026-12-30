@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 class CreateAdminCommand extends Command
 {
@@ -50,7 +51,7 @@ class CreateAdminCommand extends Command
         );
 
         // Le mot de passe n'est jamais passé en option (il resterait dans l'historique du shell).
-        $password = $this->secret('Mot de passe (au moins 8 caractères)');
+        $password = $this->secret('Mot de passe (au moins 10 caractères, lettres et chiffres)');
 
         if ($password !== $this->secret('Confirmez le mot de passe')) {
             $this->error('Les deux mots de passe ne correspondent pas.');
@@ -66,7 +67,7 @@ class CreateAdminCommand extends Command
         ], [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
             'role' => ['required', 'string', 'in:'.implode(',', UserRole::values())],
         ]);
 

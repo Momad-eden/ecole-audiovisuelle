@@ -181,7 +181,7 @@ class ContentController extends Controller
             ->when($request->query('kind'), fn (Builder $q, $kind) => $q->where('kind', $kind))
             ->when($request->boolean('featured'), fn (Builder $q) => $q->where('is_featured', true))
             ->latest('published_at')->latest('id')
-            ->paginate(min((int) $request->query('perPage', 24), 60));
+            ->paginate(max(1, min((int) $request->query('perPage', 24), 60)));
 
         return ArtworkResource::collection($artworks);
     }
@@ -272,7 +272,7 @@ class ContentController extends Controller
 
     public function news(Request $request): AnonymousResourceCollection
     {
-        return NewsResource::collection(News::published()->with(Localized::eager())->latest('published_at')->paginate(min((int) $request->query('perPage', 12), 48)));
+        return NewsResource::collection(News::published()->with(Localized::eager())->latest('published_at')->paginate(max(1, min((int) $request->query('perPage', 12), 48))));
     }
 
     public function newsItem(string $slug): NewsResource

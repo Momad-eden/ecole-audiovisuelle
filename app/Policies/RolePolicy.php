@@ -67,7 +67,7 @@ abstract class RolePolicy
 
     public function restore(User $user, Model $model): bool
     {
-        return $this->allows($user, $this->delete);
+        return $this->allows($user, $this->delete) && $this->sameCampus($user, $model);
     }
 
     public function restoreAny(User $user): bool

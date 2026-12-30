@@ -168,6 +168,14 @@ test.describe("nouveaux blocs", () => {
     expect(envoi).toMatchObject({ name: "Fatou Sow", organization: "Fondation Essai", email: "fatou@example.com", supportType: "sponsorship", consent: true });
   });
 
+  test("« Campus à la une » présente le premier campus en grand, avec ses chiffres et ses formations", async ({ page }) => {
+    await page.goto("/essai-domaines-campus");
+    const spotlight = page.getByRole("region", { name: "EMSI Dakar" });
+    await expect(spotlight.getByText("154 m²")).toBeVisible();
+    await expect(spotlight.getByRole("link", { name: "Essai — Dakar seulement" })).toHaveAttribute("href", "/emsi/formations/essai-dakar-seulement");
+    await expect(spotlight.getByRole("link", { name: "Candidater à Dakar" })).toHaveAttribute("href", "/candidater?campus=emsi-dakar");
+  });
+
   test("« Formations de ce campus » ne montre que les formations de ce campus", async ({ page }) => {
     await page.goto("/essai-domaines-campus");
     const dakar = page.getByRole("region", { name: "Les formations à Dakar" });

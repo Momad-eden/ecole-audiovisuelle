@@ -53,3 +53,14 @@ test("la langue de la page est indiquée, et l'adresse anglaise est préfixée",
   expect(fr).toMatchObject({ inLanguage: "fr", url: "https://site.test/emsi" });
   expect(en).toMatchObject({ inLanguage: "en", url: "https://site.test/en/emsi" });
 });
+
+test("EMSI : les campus sont listés dans l'ordre de l'admin, Dakar en premier", () => {
+  const dakar = place({ id: 1, name: "EMSI Dakar", slug: "emsi-dakar", city: "Dakar", address: "Grand Théâtre National Doudou Ndiaye Coumba Rose" });
+  const studio = place({ id: 9, name: "Impact Live Studio", kind: "studio" });
+  const data = pageStructuredData(page({ title: "EMSI", domain: "emsi" }), "/emsi", [dakar, studio, place()], "https://site.test");
+  expect(data?.location).toEqual([
+    { "@type": "Place", name: "EMSI Dakar", address: { "@type": "PostalAddress", streetAddress: "Grand Théâtre National Doudou Ndiaye Coumba Rose", addressLocality: "Dakar", addressCountry: "SN" } },
+    expect.objectContaining({ name: "EMSI Saint-Louis" }),
+  ]);
+});
+

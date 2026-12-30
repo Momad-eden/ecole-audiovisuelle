@@ -22,6 +22,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 
 /**
@@ -42,7 +43,7 @@ final class PageBlocks
             self::timeline(), self::faq(), self::programs(), self::artworks(), self::rooms(), self::news(),
             self::partners(), self::professionalSpace(), self::contact(),
             self::ecosystem(), self::services(), self::productions(),
-            self::agenda(), self::bookingForm(), self::places(), self::campuses(),
+            self::agenda(), self::bookingForm(), self::places(), self::campuses(), self::campusSpotlight(),
             self::domains(), self::campusPrograms(), self::downloads(), self::supportForm(), self::showcase(), self::statement(), self::institution(),
         ];
     }
@@ -113,6 +114,31 @@ final class PageBlocks
             TextInput::make('title')->label('Titre')->maxLength(90)->default('Choisissez votre campus')->helperText(self::EMPHASIS_HELP),
             Textarea::make('text')->label('Texte')->rows(2)->maxLength(300)
                 ->helperText('Photos, accroches, points forts et adresses se gèrent dans Administration › Lieux.'),
+            Toggle::make('equal_cards')->label('Cartes de même taille')
+                ->helperText('Sinon, le premier campus (ordre de Administration › Lieux) est présenté en grand.'),
+        ]);
+    }
+
+    private static function campusSpotlight(): Block
+    {
+        $campuses = fn () => Place::published()->campuses()->orderBy('position')->pluck('name', 'id')->all();
+
+        return Block::make('campus_spotlight')->label('Campus à la une')->icon('heroicon-o-star')->schema([
+            Select::make('campus_id')->label('Campus mis en avant')->required()->options($campuses)
+                ->default(fn () => array_key_first($campuses()))
+                ->helperText('Accroche, points forts, photo, adresse et itinéraire viennent de la fiche du lieu (Administration › Lieux).'),
+            TextInput::make('eyebrow')->label('Surtitre')->maxLength(60)->default('Campus à la une'),
+            TextInput::make('title')->label('Titre')->maxLength(90)
+                ->helperText('Laissez vide pour reprendre l\'accroche du lieu. '.self::EMPHASIS_HELP),
+            Textarea::make('text')->label('Texte')->rows(3)->maxLength(400)
+                ->helperText('Laissez vide pour reprendre la présentation du lieu.'),
+            ...self::image('image', 'Photo (facultatif : sinon celle du lieu)'),
+            Repeater::make('facts')->label('Chiffres clés')->maxItems(4)->columns(2)->defaultItems(0)->addActionLabel('Ajouter un chiffre')
+                ->schema([
+                    TextInput::make('value')->label('Valeur')->required()->maxLength(10)->placeholder('Ex. 154 m²'),
+                    TextInput::make('label')->label('Libellé')->required()->maxLength(50),
+                ]),
+            Toggle::make('show_programs')->label('Afficher les formations de ce campus')->default(true),
         ]);
     }
 
@@ -548,8 +574,8 @@ final class PageBlocks
                 ->schema([
                     ...self::image('image', 'Photo (ou image d\'aperçu de la vidéo)', true),
                     FileUpload::make('video')->label('Vidéo (facultatif)')->disk('public')->directory('pages/video')
-                        ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(51200)
-                        ->helperText('MP4 de moins de 50 Mo ; quelques dizaines de secondes suffisent.'),
+                        ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(20480)
+                        ->helperText('MP4 de moins de 20 Mo (environ 30 secondes en 1080p) : la page reste rapide sur téléphone.'),
                     TextInput::make('caption')->label('Légende')->maxLength(120),
                     LinkTargets::field('url', 'Lien (facultatif)'),
                 ]),

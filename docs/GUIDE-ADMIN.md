@@ -3,6 +3,8 @@
 Ce guide s'adresse à l'équipe de l'école. Aucune connaissance technique n'est nécessaire.
 
 **Adresse :** `https://emsi.sn/admin` — connectez-vous avec l'e-mail et le mot de passe fournis par le directeur.
+
+**Double authentification.** Le directeur et le gestionnaire la configurent à leur première connexion : installez sur votre téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator…), scannez le QR code affiché, puis saisissez le code à 6 chiffres. **Notez les codes de secours** dans un endroit sûr : ils remplacent le téléphone en cas de perte. Ensuite, chaque connexion demande le mot de passe puis le code du moment. Les autres rôles peuvent l'activer dans « Mon profil » (conseillé).
 Mot de passe oublié : lien « Mot de passe oublié ? » sur la page de connexion.
 
 ## Qui fait quoi ?
@@ -107,6 +109,12 @@ Menu **Univers & réalisations › Univers** : nom, couleur de lumière, **anima
 4. **Planifier l'entretien** : date, heure et lieu.
 5. Après l'entretien : **Changer d'étape** › « Entretien passé », puis la décision (gestionnaire ou directeur) : Acceptée, Liste d'attente ou Refusée.
 6. Candidature acceptée : **Inscrire comme étudiant**. Le matricule et l'inscription sont créés, avec les frais de la session.
+
+**Le candidat est prévenu par e-mail et sur WhatsApp** à chaque étape importante : invitation à l'entretien (avec la date et le lieu), acceptation, liste d'attente, refus. Le message WhatsApp part au numéro WhatsApp du candidat, sinon à son téléphone. Pour changer ces messages, ou couper l'envoi sur WhatsApp : **Réglages du site › Messages aux candidats**. Un champ laissé vide garde le message proposé. Les mots entre accolades sont remplacés automatiquement : {prenom}, {formation}, {reference}, {date} et {lieu}.
+
+**Le WhatsApp de l'école** (directeur) : dans **Administration › WhatsApp**, cliquez « Relier un numéro » et scannez le QR code avec le téléphone de l'école (WhatsApp › Appareils connectés › Connecter un appareil). La page indique ensuite « Relié » et le numéro utilisé ; « Envoyer un message d'essai » permet de vérifier. Utilisez un numéro réservé à l'école, jamais un numéro personnel : WhatsApp peut bloquer un numéro qui envoie beaucoup de messages automatiques. Si le téléphone est délié, revenez scanner un nouveau QR code ; en attendant, les e-mails partent toujours.
+
+**Durée de conservation** : les pièces justificatives des candidatures refusées, retirées ou supprimées sont effacées automatiquement après 12 mois sans activité sur le dossier. Le directeur peut changer ce délai dans **Réglages du site › Protection des données**. L'identité et l'historique du dossier restent consultables. Indiquez ce délai sur la page « Protection des données » du site.
 
 ## 6. Encaisser un paiement
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PhoneNumber;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Services\SequenceService;
@@ -16,6 +17,7 @@ class BookingRequest extends Model
     protected $attributes = ['status' => 'new'];
 
     protected $casts = [
+        'phone' => PhoneNumber::class,
         'type' => BookingType::class,
         'status' => BookingStatus::class,
         'starts_on' => 'date',

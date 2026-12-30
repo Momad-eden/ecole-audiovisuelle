@@ -4,6 +4,8 @@ import { LocaleLink } from "@/components/i18n/LocaleLink";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { packDraft, unpackDraft } from "@/lib/draft";
+import { attachmentsProblem, submitForm } from "@/lib/submit";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -55,6 +57,7 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
   const draftKey = `emsi-candidature-${audience}`;
   const [step, setStep] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [hasDraft, setHasDraft] = useState(false);
   const [campusNotice, setCampusNotice] = useState<string | undefined>(notice);
   // Formation demandée depuis sa fiche : gardée jusqu'à ce que le candidat en choisisse une autre.
   const [wantedIds, setWantedIds] = useState<number[]>(wanted);
@@ -78,23 +81,27 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
   // Brouillon conservé sur l'appareil (sans les fichiers) pour reprendre plus tard.
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(draftKey);
+      const saved = unpackDraft(localStorage.getItem(draftKey));
+      if (!saved) localStorage.removeItem(draftKey);
       if (saved) {
+        setHasDraft(true);
         const current = form.getValues();
         // Les choix venus de l'adresse (campus, formation) priment sur le brouillon.
-        reset({ ...current, ...JSON.parse(saved), ...(preselectedCampus ? { placeId: preselectedCampus } : {}), ...(preselected ? { offeringId: preselected } : {}), documents: current.documents, consent: undefined as never });
+        reset({ ...current, ...saved, ...(preselectedCampus ? { placeId: preselectedCampus } : {}), ...(preselected ? { offeringId: preselected } : {}), documents: current.documents, consent: undefined as never });
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    const subscription = watch((values) => {
+    const subscription = watch((values, { name }) => {
+      if (!name) return; // remise à zéro (« Effacer mon brouillon ») : rien à enregistrer
       try {
         const draft: Record<string, unknown> = { ...values };
         delete draft.documents;
         delete draft.consent;
         delete draft.website;
-        localStorage.setItem(draftKey, JSON.stringify(draft));
+        localStorage.setItem(draftKey, packDraft(draft));
+        setHasDraft(true);
       } catch {}
     });
     return () => subscription.unsubscribe();
@@ -136,11 +143,24 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
     if (valid) setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
 
+  const clearDraft = () => {
+    try { localStorage.removeItem(draftKey); } catch {}
+    reset();
+    setStep(0);
+    setHasDraft(false);
+  };
+
   const onSubmit = async (values: Values) => {
     setServerError(null);
     if (professional && !values.documents.some((d) => d.type === "diploma" && d.file?.length)) {
       setError("documents", { message: t.diplomaMissing });
       setStep(3);
+      return;
+    }
+
+    const tooHeavy = attachmentsProblem(values.documents.flatMap((doc) => (doc.file?.[0] ? [doc.file[0].size] : [])));
+    if (tooHeavy) {
+      setServerError(tooHeavy === "file" ? t.fileTooLarge : t.totalTooLarge);
       return;
     }
 
@@ -180,16 +200,15 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
     body.append("consent", "1");
     append("website", values.website);
 
-    const response = await fetch(`/api/v1/public/applications?locale=${locale}`, { method: "POST", body, headers: { Accept: "application/json" } });
+    const outcome = await submitForm<{ reference: string | null }>(`/api/v1/public/applications?locale=${locale}`, body);
 
-    if (response.status === 201) {
-      const { data } = (await response.json()) as { data: { reference: string | null } };
+    if (outcome.kind === "ok") {
       try { localStorage.removeItem(draftKey); } catch {}
-      router.push(localizedPath(`/candidater/confirmation?ref=${encodeURIComponent(data.reference ?? "")}`, locale));
+      router.push(localizedPath(`/candidater/confirmation?ref=${encodeURIComponent(outcome.data?.reference ?? "")}`, locale));
       return;
     }
-    if (response.status === 422) {
-      const { errors: fieldErrors } = (await response.json()) as { errors: Record<string, string[]> };
+    if (outcome.kind === "invalid") {
+      const fieldErrors = outcome.errors;
       // Formation ou campus refusés : l'erreur s'affiche sur le champ concerné, à la première étape.
       const onStepOne = (["offeringId", "placeId"] as const).find((field) => fieldErrors[field]?.length);
       if (onStepOne) {
@@ -200,7 +219,8 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
       setServerError(Object.values(fieldErrors).flat()[0] ?? t.invalid);
       return;
     }
-    setServerError(response.status === 429 ? t.tooMany : f.failed);
+    const messages = { tooMany: t.tooMany, tooLarge: t.totalTooLarge, network: f.network, failed: f.failed };
+    setServerError(messages[outcome.kind]);
   };
 
   const selected = offerings.find((o) => String(o.id) === watch("offeringId"));
@@ -215,6 +235,12 @@ export function ApplicationForm({ offerings, audience, preselected, campuses = [
           </li>
         ))}
       </ol>
+      {hasDraft && (
+        <p className="-mt-6 mb-10 text-sm text-ink-muted">
+          {t.draftNotice}{" "}
+          <button type="button" onClick={clearDraft} className="underline underline-offset-4 hover:text-ink focus-visible:text-ink">{t.clearDraft}</button>
+        </p>
+      )}
 
       <div className="rounded-3xl border border-line bg-night-2 p-6 sm:p-10">
         {step === 0 && (

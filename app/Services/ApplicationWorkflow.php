@@ -8,9 +8,13 @@ use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Application;
 use App\Models\Enrollment;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\ApplicationDecision;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * Traitement d'une candidature : étapes successives (historisées) puis inscription.
@@ -29,7 +33,7 @@ class ApplicationWorkflow
             throw new BusinessRuleException('Seuls le directeur et le gestionnaire peuvent décider d\'une candidature.');
         }
 
-        return DB::transaction(function () use ($application, $from, $to, $by, $comment) {
+        $updated = DB::transaction(function () use ($application, $from, $to, $by, $comment) {
             $attributes = ['status' => $to];
             if ($to->isDecision()) {
                 $attributes += ['decided_at' => now(), 'decided_by' => $by->id];
@@ -46,6 +50,34 @@ class ApplicationWorkflow
 
             return $application;
         });
+
+        $this->informCandidate($updated, $to);
+
+        return $updated;
+    }
+
+    /** Le candidat reçoit un e-mail à chaque décision (textes modifiables dans Réglages du site). */
+    private function informCandidate(Application $application, ApplicationStatus $status): void
+    {
+        if (! ApplicationDecision::concerns($status)) {
+            return;
+        }
+
+        // WhatsApp : le numéro WhatsApp du candidat, sinon son téléphone, si l'école l'a activé et que la passerelle est branchée.
+        $whatsapp = Setting::current()->whatsapp_notifications && app(Waha::class)->isConfigured()
+            ? collect([$application->whatsapp, $application->phone])->first(fn (?string $number) => Waha::chatId($number) !== null)
+            : null;
+        if (! $application->email && ! $whatsapp) {
+            return;
+        }
+
+        try {
+            Notification::route('mail', $application->email)
+                ->route('whatsapp', $whatsapp)
+                ->notify(new ApplicationDecision($application, $status));
+        } catch (Throwable $e) {
+            report($e); // un message en échec ne doit pas annuler la décision
+        }
     }
 
     public function addNote(Application $application, User $by, string $comment): void
@@ -104,15 +136,32 @@ class ApplicationWorkflow
         });
     }
 
-    /** Dédoublonnage : même e-mail, ou même téléphone et même date de naissance. */
+    /**
+     * Dédoublonnage : même e-mail ; sinon même téléphone (normalisé) et même date de naissance,
+     * ou même nom de famille quand la date manque. Un étudiant déjà connu qui s'inscrit
+     * sur un autre campus y est rattaché.
+     */
     private function findOrCreateStudent(Application $application): Student
     {
         $existing = Student::query()
             ->when($application->email, fn ($q) => $q->whereRaw('LOWER(email) = ?', [mb_strtolower($application->email)]))
-            ->when(! $application->email, fn ($q) => $q->where('phone', $application->phone)->whereDate('birth_date', $application->birth_date))
+            ->when(! $application->email, fn ($q) => $q->where('phone', $application->phone)
+                ->when(
+                    $application->birth_date,
+                    fn ($q) => $q->whereDate('birth_date', $application->birth_date),
+                    fn ($q) => $q->whereRaw('LOWER(last_name) = ?', [mb_strtolower((string) $application->last_name)]),
+                ))
             ->first();
 
-        return $existing ?? Student::create([
+        if ($existing) {
+            if ($application->place_id && $existing->place_id !== $application->place_id) {
+                $existing->update(['place_id' => $application->place_id]);
+            }
+
+            return $existing;
+        }
+
+        return Student::create([
             'place_id' => $application->place_id,
             'first_name' => $application->first_name,
             'last_name' => $application->last_name,

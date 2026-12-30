@@ -8,7 +8,9 @@ use App\Models\Application;
 use App\Models\ContactMessage;
 use App\Models\Offering;
 use App\Models\Place;
+use App\Models\Setting;
 use App\Notifications\ApplicationReceived;
+use App\Notifications\NewSubmission;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -77,6 +79,33 @@ class PublicFormsApiTest extends TestCase
             ->assertJsonPath('errors.firstName.0', 'Le champ prénom est obligatoire.');
     }
 
+    public function test_the_team_is_alerted_of_each_submission(): void
+    {
+        Notification::fake();
+        Setting::current()->update(['email' => 'equipe@emsi.sn']);
+        $offering = Offering::factory()->create();
+
+        $this->postJson('/api/v1/public/applications', $this->payload($offering))->assertCreated();
+        $this->postJson('/api/v1/public/contact-messages', ['subject' => 'information', 'name' => 'Moussa', 'email' => 'moussa@example.com', 'message' => 'Bonjour', 'consent' => true])->assertCreated();
+        $this->postJson('/api/v1/public/support', ['name' => 'Fondation', 'email' => 'f@example.com', 'supportType' => 'sponsorship', 'message' => 'Mécénat', 'consent' => true])->assertCreated();
+
+        Notification::assertSentOnDemandTimes(NewSubmission::class, 3);
+        Notification::assertSentOnDemand(NewSubmission::class, fn (NewSubmission $n, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'equipe@emsi.sn'
+            && str_contains($n->subject, 'candidature'));
+        $this->assertInstanceOf(ShouldQueue::class, new NewSubmission('Sujet', [], 'https://example.com'));
+    }
+
+    public function test_attachments_are_limited_to_50_mb_in_total(): void
+    {
+        Storage::fake('local');
+        $offering = Offering::factory()->create();
+        $documents = collect(range(1, 6))->map(fn (int $i) => ['type' => 'other', 'file' => UploadedFile::fake()->create("piece-{$i}.pdf", 9000, 'application/pdf')])->all();
+
+        $this->post('/api/v1/public/applications', $this->payload($offering, ['documents' => $documents]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('documents');
+        $this->assertDatabaseCount('applications', 0);
+    }
+
     public function test_honeypot_and_rate_limit(): void
     {
         $offering = Offering::factory()->create();
@@ -88,6 +117,16 @@ class PublicFormsApiTest extends TestCase
             $this->postJson('/api/v1/public/applications', $this->payload($offering, ['email' => "a{$i}@example.com"]))->assertCreated();
         }
         $this->postJson('/api/v1/public/applications', $this->payload($offering))->assertStatus(429);
+    }
+
+    public function test_people_sharing_one_connection_can_each_apply(): void
+    {
+        $offering = Offering::factory()->create();
+
+        foreach (range(1, 8) as $i) {
+            $this->postJson('/api/v1/public/applications', $this->payload($offering, ['email' => "c{$i}@example.com", 'phone' => '77 000 00 0'.$i]))->assertCreated();
+        }
+        $this->assertDatabaseCount('applications', 8);
     }
 
     public function test_contact_message(): void

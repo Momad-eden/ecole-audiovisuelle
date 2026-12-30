@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PhoneNumber;
 use App\Enums\ApplicationStatus;
 use App\Enums\Audience;
 use App\Enums\Gender;
@@ -30,6 +31,8 @@ class Application extends Model
     ];
 
     protected $casts = [
+        'phone' => PhoneNumber::class,
+        'whatsapp' => PhoneNumber::class,
         'audience' => Audience::class,
         'status' => ApplicationStatus::class,
         'gender' => Gender::class,

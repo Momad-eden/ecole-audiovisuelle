@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { submitForm } from "@/lib/submit";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -50,30 +51,24 @@ export function BookingForm({ type }: { type?: BookingType }) {
 
   const onSubmit = async ({ attendees, ...values }: Values) => {
     setError(null);
-    const response = await fetch(`/api/v1/public/booking-requests?locale=${locale}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        ...values,
-        attendees: attendees ? Number(attendees) : null,
-        startsOn: values.startsOn || null,
-        endsOn: values.endsOn || null,
-      }),
+    const outcome = await submitForm<{ reference: string }>(`/api/v1/public/booking-requests?locale=${locale}`, {
+      ...values,
+      attendees: attendees ? Number(attendees) : null,
+      startsOn: values.startsOn || null,
+      endsOn: values.endsOn || null,
     });
 
-    if (response.status === 201) {
-      const body = await response.json();
-      setResult({ reference: body.data.reference });
+    if (outcome.kind === "ok") {
+      setResult({ reference: outcome.data.reference });
       return;
     }
-    if (response.status === 422) {
-      const body = await response.json();
-      for (const [field, messages] of Object.entries<string[]>(body.errors ?? {})) {
+    if (outcome.kind === "invalid") {
+      for (const [field, messages] of Object.entries(outcome.errors)) {
         setFieldError(field as keyof Values, { message: messages[0] });
       }
       return;
     }
-    setError(response.status === 429 ? b.tooMany : b.failed);
+    setError(outcome.kind === "tooMany" ? b.tooMany : outcome.kind === "network" ? f.network : b.failed);
   };
 
   if (result) {

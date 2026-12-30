@@ -4,7 +4,26 @@ import type { NextConfig } from "next";
 const apiUrl = new URL(process.env.API_URL ?? "http://127.0.0.1:8000");
 const mediaUrl = new URL(process.env.MEDIA_URL ?? apiUrl.origin);
 
+// Politique de sécurité du contenu, d'abord en mode rapport (écarts visibles dans la console du navigateur) :
+// elle passera en Content-Security-Policy une fois vérifiée en production. Sans nonce (pages mises en cache).
+const isDev = process.env.NODE_ENV === "development";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${mediaUrl.origin} https://i.ytimg.com`,
+  `media-src 'self' blob: ${mediaUrl.origin}`,
+  `connect-src 'self' ${mediaUrl.origin}`,
+  "font-src 'self' data:",
+  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

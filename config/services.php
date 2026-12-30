@@ -41,6 +41,18 @@ return [
         'url' => env('DEEPL_API_URL', 'https://api-free.deepl.com'),
     ],
 
+    // Passerelle WhatsApp (WAHA, sur notre serveur) : sans adresse ni clé, rien ne part sur WhatsApp.
+    'waha' => [
+        'url' => env('WAHA_URL'),
+        'api_key' => env('WAHA_API_KEY'),
+        'session' => env('WAHA_SESSION', 'default'),
+    ],
+
+    'alerts' => [
+        // Personne d'astreinte : erreurs graves, tâches de fond en échec, file d'attente arrêtée (sans adresse : aucune alerte).
+        'email' => env('ALERT_EMAIL'),
+    ],
+
     'frontend' => [
         // Site public Next.js : aperçus et régénération des pages après publication.
         'url' => env('FRONTEND_URL', 'http://localhost:3000'),

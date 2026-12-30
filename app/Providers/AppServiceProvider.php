@@ -15,10 +15,14 @@ use App\Models\Room;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Track;
+use App\Notifications\Channels\WhatsAppChannel;
 use App\Services\FrontendRevalidator;
 use App\Services\Translation\DeepLTranslator;
 use App\Services\Translation\NullTranslator;
 use App\Services\Translation\Translator;
+use App\Support\FrontendRequest;
+use App\Support\Phone;
+use App\Support\SafeUpload;
 use Filament\Resources\Events\RecordSaved;
 use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
@@ -28,8 +32,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class AppServiceProvider extends ServiceProvider
@@ -44,6 +51,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Canal « whatsapp » des notifications : passerelle WAHA de l'école.
+        Notification::extend('whatsapp', fn ($app) => $app->make(WhatsAppChannel::class));
+
+        // Mots de passe de l'équipe : 10 caractères, lettres et chiffres ; en production, refus des mots de passe ayant fuité.
+        Password::defaults(fn () => app()->isProduction()
+            ? Password::min(10)->letters()->numbers()->uncompromised()
+            : Password::min(10)->letters()->numbers());
+
         // Détecte en développement les chargements paresseux (N+1) et les attributs inconnus.
         Model::shouldBeStrict(! $this->app->isProduction());
 
@@ -75,10 +90,21 @@ class AppServiceProvider extends ServiceProvider
             ->allowAttribute('data-font', allowedElements: 'span')
             ->allowAttribute('data-size', allowedElements: 'span'));
 
+        // Envois de fichiers de l'admin (règle de config/livewire.php) : ni SVG, ni HTML, ni script.
+        Validator::extend('safe_upload', fn (string $attribute, mixed $value) => SafeUpload::passes($value), 'Ce type de fichier est refusé : SVG, page web ou script.');
+
         // Formulaires publics : 5 envois par tranche de 10 minutes et par adresse IP.
-        RateLimiter::for('bookings', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
-        RateLimiter::for('applications', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
-        RateLimiter::for('contact', fn (Request $request) => Limit::perMinutes(10, 5)->by($request->ip()));
-        RateLimiter::for('public-api', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // Une salle informatique ou un cybercafé partagent une même adresse : la limite par adresse
+        // reste large ; la limite par numéro de téléphone arrête les envois répétés d'une même personne.
+        RateLimiter::for('bookings', fn (Request $request) => Limit::perMinutes(10, 10)->by($request->ip()));
+        RateLimiter::for('applications', fn (Request $request) => [
+            Limit::perMinutes(10, 20)->by('ip:'.$request->ip()),
+            Limit::perMinutes(10, 5)->by('phone:'.(Phone::normalize($request->string('phone')->toString()) ?? $request->ip())),
+        ]);
+        RateLimiter::for('contact', fn (Request $request) => Limit::perMinutes(10, 10)->by($request->ip()));
+        // Le site Next.js (même adresse pour toutes ses lectures) n'est pas limité ; les navigateurs le sont.
+        RateLimiter::for('public-api', fn (Request $request) => FrontendRequest::isTrusted($request)
+            ? Limit::none()
+            : Limit::perMinute(120)->by($request->ip()));
     }
 }

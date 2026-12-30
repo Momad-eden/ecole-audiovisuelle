@@ -53,7 +53,7 @@ class AdminAccessTest extends TestCase
             ->expectsQuestion('Nom complet', 'Awa Diop')
             ->expectsQuestion('Adresse email', 'awa@emsi.sn')
             ->expectsChoice("Rôle d'accès", 'directeur', UserRole::values())
-            ->expectsQuestion('Mot de passe (au moins 8 caractères)', 'Secret-2026!')
+            ->expectsQuestion('Mot de passe (au moins 10 caractères, lettres et chiffres)', 'Secret-2026!')
             ->expectsQuestion('Confirmez le mot de passe', 'Secret-2026!')
             ->assertSuccessful();
 

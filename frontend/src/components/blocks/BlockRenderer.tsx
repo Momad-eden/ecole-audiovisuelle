@@ -7,6 +7,7 @@ import { CardsBlock, CtaBlock, FaqBlock, GalleryBlock, QuoteBlock, StatsBlock, T
 import { HeroBlock } from "./HeroBlock";
 import { CampusesBlock } from "./CampusesBlock";
 import { CampusProgramsBlock } from "./CampusProgramsBlock";
+import { CampusSpotlightBlock } from "./CampusSpotlightBlock";
 import { DomainsBlock } from "./DomainsBlock";
 import { ShowcaseBlock } from "./ShowcaseBlock";
 import { StatementBlock } from "./StatementBlock";
@@ -48,6 +49,7 @@ export function BlockRenderer({ blocks, path = "", title, locale, contentLocale 
           case "booking_form": return <BookingFormBlock key={block.id} locale={locale} data={d as never} />;
           case "campuses": return <CampusesBlock key={block.id} locale={locale} data={d as never} />;
           case "domains": return <DomainsBlock key={block.id} locale={locale} data={d as T.DomainsData} first={index === 0} pageTitle={title} />;
+          case "campus_spotlight": return <CampusSpotlightBlock key={block.id} locale={locale} data={d as T.CampusSpotlightData} />;
           case "campus_programs": return <CampusProgramsBlock key={block.id} locale={locale} id={block.id} data={d as T.CampusProgramsData} />;
           case "downloads": return <DownloadsBlock key={block.id} locale={locale} data={d as T.DownloadsData} />;
           case "support_form": return <SupportFormBlock key={block.id} locale={locale} data={d as T.SupportFormData} first={index === 0} />;
